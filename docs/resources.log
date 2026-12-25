@@ -1,0 +1,11 @@
+v1/candidates dispatcher 200
+v1/candidates dispatcher 200
+v1/candidates dispatcher 200
+v1/candidates dispatcher 200
+v1/issue admin 400
+v1/issue admin 409
+v1/issue admin 409
+Concurrent issue: [200, 409]
+v1/candidates dispatcher 200
+v1/candidates dispatcher 200
+US7 stock, skill and preparation filters OK

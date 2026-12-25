@@ -22,5 +22,6 @@ profiles:
     - docker compose up -d --wait
     - docker compose run --rm --no-deps --env-from-file .env auth seed
     - python3 tests/check.py
+    - python3 tests/resources.py
   after_script:
     - docker compose -p sla$CI_JOB_ID down -v

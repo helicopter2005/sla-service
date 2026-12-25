@@ -26,4 +26,13 @@ op(4,1,'status',dict(**event,order='demo',status='en_route'),dict(accepted=True)
 op(5,3,'gps',dict(**event,**p),dict(accepted=True),'engineer')
 op(6,3,'position',dict(token='invalid'),None)
 op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
+uid='10000000-0000-4000-8000-000000000001'
+op(1,1,'candidates',dict(branch=uid,service=uid,at=t),dict(candidates=[dict(shift=uid,engineer=uid,version=0,minutes=30)]),'dispatcher')
+op(1,1,'issue',dict(shift=uid,quantities={uid:1}),dict(status='active'),'admin')
+for path,desc in [('issue','Администратор. Полная выдача по UUID смены и оборудования, штуки. Повтор и дефицит возвращают 409 без изменений.'),('candidates','Диспетчер. UUID отделения и услуги, начало RFC3339. Повтор допустим. Длительность в минутах. Без проверки дороги.')]:
+ item=spec['paths']['/v1/'+path]['post']
+ item['description']='Dispatch. '+desc
+ item['operationId']=path
+ if path=='issue':
+  item['requestBody']['content']['application/json']['schema']['properties']['quantities']=dict(type='object',additionalProperties=dict(type='integer',minimum=0))
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

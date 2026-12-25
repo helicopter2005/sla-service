@@ -8,6 +8,7 @@ import (
 )
 
 func Register(mux *http.ServeMux, svc dispatch.Service) {
+	resources(mux, svc)
 	platform.Handle(mux, "windows", "", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		data, ok := svc.Windows()
 		if !ok {

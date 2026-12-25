@@ -16,6 +16,7 @@ docker compose ps
 8101..8104 | ForEach-Object { Invoke-RestMethod "http://127.0.0.1:$_/ready" }
 go test ./...
 python tests/check.py
+python tests/resources.py
 python tools/engineer-simulator/run.py
 ~~~
 
@@ -54,3 +55,11 @@ docker compose --profile roads stop
 - [Результаты локальной проверки](docs/local.log) · [OSRM](docs/roads.log)
 
 GitLab CI требует выделенного одноразового Linux shell runner с Docker Compose, Python 3 и свободными портами. Реальный pipeline не запускался. Для проверки OpenAPI использован python -m openapi_spec_validator contracts/openapi/v1/sla.json. В CI настроен отдельный линтер.
+
+## Ресурсы смены • ИСР 3.1
+
+В отличие от демонстрационной брони эти операции работают с PostgreSQL даже при MOCK=true. Используйте только тестовый стенд. [Формат запросов](contracts/openapi/v1/sla.json) и [правила остатка](docs/database.md).
+
+- Диспетчер вызывает POST /v1/candidates с UUID отделения, услуги и временем начала визита в RFC3339. Система проверяет активность, смену, подготовку, длительность, занятость, навыки и наличие комплекта. Ответ содержит версию плана. Это предварительный список без расчёта дороги.
+- Администратор вызывает POST /v1/issue с UUID смены и полным набором количеств по UUID оборудования. Запрос запускает запланированную смену в её интервале. Нехватка относительно резерва, превышение плана, повтор или неполный комплект дают HTTP 409 без частичной выдачи. Перенос заявок при дефиците ещё не автоматизирован.
+- python tests/resources.py создаёт временную смену, проверяет роли через API, отбор и конкуренцию выдачи, затем удаляет свои тестовые записи. [Результат](docs/resources.log). Отдельно tests/check.py проверяет запрет выдачи для инженера.

@@ -23,4 +23,6 @@ v1/status engineer 200
 v1/gps engineer 200
 v1/position  503
 v1/login engineer 200
+v1/candidates dispatcher 200
+v1/issue engineer 403
 Production local rejected
