@@ -17,8 +17,23 @@ func Open(name string) *sql.DB {
 	if db.QueryRow("select coalesce(obj_description('public'::regnamespace,'pg_namespace'),'')").Scan(&version) != nil {
 		log.Fatal("database unavailable")
 	}
-	if version != "sla:001" {
-		data, e := os.ReadFile("/sql/001.sql")
+	steps := []string{"001"}
+	if name == "dispatch" {
+		steps = append(steps, "002")
+	}
+	start := 0
+	if version != "" {
+		for i, v := range steps {
+			if version == "sla:"+v {
+				start = i + 1
+			}
+		}
+		if start == 0 {
+			log.Fatal("unknown schema version")
+		}
+	}
+	for _, v := range steps[start:] {
+		data, e := os.ReadFile("/sql/" + v + ".sql")
 		if e != nil {
 			log.Fatal(e)
 		}

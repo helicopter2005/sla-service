@@ -25,3 +25,9 @@ tracking_db|courier_location_history|- `PK NN id : BIGINT`<br>- `REF NN courier_
 tracking_db|tracking_sessions|- `PK NN id : UUID`<br>- `REF NN order_id : UUID`<br>- `REF NN courier_id : UUID`<br>- `REF NN shift_id : UUID`<br>- `NN started_at : TIMESTAMPTZ`<br>- `ended_at : TIMESTAMPTZ`|[001](../microservices/tracking/migrations/001.sql)
 tracking_db|tracking_access_tokens|- `PK NN id : UUID`<br>- `REF NN order_id : UUID`<br>- `UQ NN token_hash : TEXT`<br>- `NN created_at : TIMESTAMPTZ`<br>- `NN expires_at : TIMESTAMPTZ`<br>- `revoked_at : TIMESTAMPTZ`|[001](../microservices/tracking/migrations/001.sql)
 tracking_db|processed_events|- `PK NN event_id : UUID`<br>- `NN processed_at : TIMESTAMPTZ`|[001](../microservices/tracking/migrations/001.sql)
+
+## ИСР 3.1 • ADR 002. Остатки смены
+
+Предложение по §6.3 задания. В [миграции 002](../microservices/dispatch/migrations/002.sql) добавлено только поле shift_equipment.planned_quantity. До выезда NULL означает неизвестный комплект и исключает позицию из подбора. Не заполняем его по резерву или выдаче. Для действующей смены берём выдачу за вычетом расхода и возврата. Резерв расходников вычитается один раз, для последовательных визитов многоразовый инструмент нужен в максимальном количестве на один визит. При нехватке под существующий резерв новые назначения блокируются. Пополнение после старта запрещено.
+
+Миграция проверяет количества и длительности в одной транзакции. При нарушении исправить исходные данные после сверки, повторить запуск. Номер схемы сохраняется в комментарии public. Проверка правил — go test ./microservices/dispatch/internal/models.
