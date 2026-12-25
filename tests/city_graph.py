@@ -9,8 +9,16 @@ if __name__ != '__main__':
 
 source=Path('graphs/region.osm.pbf')
 folder=Path(tempfile.mkdtemp(prefix='verify-',dir='graphs') if 'verify' in sys.argv else 'graphs/tyumen').resolve()
+if 'refresh' in sys.argv:
+    folder=Path('graphs/refreshed').resolve()
 folder.mkdir(exist_ok=True)
 clip=folder/'tyumen.osm.pbf'
+if 'refresh' in sys.argv:
+    source=Path('graphs/latest.osm.pbf')
+    clip=Path('graphs/tyumen/tyumen.osm.pbf')
+    old=json.loads(Path('graphs/tyumen/metadata.json').read_text('utf8'))
+    if 'index' not in sys.argv or hashlib.sha256(source.read_bytes()).hexdigest()!=old['sha256'] or hashlib.sha256(clip.read_bytes()).hexdigest()!=old['clip']:
+        raise SystemExit('Source changed. Rebuild the entire graph in a fresh directory.')
 bbox=[65.20,56.98,65.95,57.36]
 image='ghcr.io/project-osrm/osrm-backend:v5.27.1'
 
@@ -41,13 +49,17 @@ assert city is not None
 prepare(city)
 points={}
 ambiguous=set()
-for obj in osm.FileProcessor(clip).with_locations().with_filter(osm.filter.KeyFilter('addr:housenumber')):
+for obj in osm.FileProcessor(clip).with_areas():
+    if 'addr:housenumber' not in obj.tags:
+        continue
     street=obj.tags.get('addr:street')
     if not street or obj.tags.get('addr:city','Тюмень')!='Тюмень':
         continue
     label=' '.join((street+', '+obj.tags['addr:housenumber']).split())
     if obj.is_node():
         p=Point(obj.location.lon,obj.location.lat)
+    elif obj.is_area() and not obj.from_way():
+        p=from_wkb(factory.create_multipolygon(obj)).representative_point()
     elif obj.is_way() and obj.is_closed() and len(obj.nodes)>=4:
         p=Polygon([(n.lon,n.lat) for n in obj.nodes]).representative_point()
     else:

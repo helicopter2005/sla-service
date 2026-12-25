@@ -12,8 +12,8 @@
   "profile": "car.lua",
   "map": "53171fa61b294dcc000bb397c99fc1b11eea5fae57eeee6400a45df0a47c0fb1",
   "roads": 31039,
-  "houses": 33568,
-  "ambiguous": 710,
-  "index": "f6bc7299b0d6849a8624669eef8973c797dbab81da321b4c04c49e1014b9de1e",
+  "houses": 33666,
+  "ambiguous": 719,
+  "index": "6c85dfd6c63e22dc2334ccbcf5a10921dae0e2ae0470e976182988662ec95e59",
   "attribution": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
 }
