@@ -35,4 +35,8 @@ for path,desc in [('issue','Администратор. Полная выдач�
  item['operationId']=path
  if path=='issue':
   item['requestBody']['content']['application/json']['schema']['properties']['quantities']=dict(type='object',additionalProperties=dict(type='integer',minimum=0))
+matrix=spec['paths']['/v1/matrix']['post']
+matrix['description']+=' Строки и столбцы соответствуют points. Два null на одной позиции означают недостижимую пару. Исключить её из подбора.'
+for field in matrix['responses']['200']['content']['application/json']['schema']['properties'].values():
+ field['items']['items']['nullable']=True
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

@@ -29,16 +29,14 @@ func Calculate(ctx context.Context, path string, coords, idx []string) (map[stri
 	if e != nil || res.StatusCode != 200 || json.Unmarshal(data, &result) != nil || string(result["code"]) != "\"Ok\"" {
 		return nil, false
 	}
-	keys := []string{"routes"}
 	if path == "table" {
-		keys = []string{"durations", "distances"}
-	}
-	out := map[string]json.RawMessage{}
-	for _, k := range keys {
-		if len(result[k]) == 0 || strings.Contains(string(result[k]), "null") {
+		if !validTable(result["durations"], result["distances"], len(coords)) {
 			return nil, false
 		}
-		out[k] = result[k]
+		return map[string]json.RawMessage{"durations": result["durations"], "distances": result["distances"]}, true
 	}
-	return out, true
+	if !validRoute(result["routes"], len(coords)) {
+		return nil, false
+	}
+	return map[string]json.RawMessage{"routes": result["routes"]}, true
 }

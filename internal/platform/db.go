@@ -22,7 +22,7 @@ func Open(name string) *sql.DB {
 		steps = append(steps, "002")
 	}
 	start := 0
-	if version != "" {
+	if version != "" && version != "standard public schema" {
 		for i, v := range steps {
 			if version == "sla:"+v {
 				start = i + 1

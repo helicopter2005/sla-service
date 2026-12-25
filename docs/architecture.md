@@ -39,3 +39,9 @@
 В каждом каталоге [microservices](../microservices) точка входа cmd/app загружает config и передаёт управление internal/bootstrap. Там создаются зависимости и регистрируются HTTP-обработчики из internal/transport/httpapi. Операции сервиса находятся в internal/services/<имя>. Модели размещаются в internal/models, запросы к PostgreSQL в internal/storage/pgstorage, SQL в migrations. Общая инфраструктура HTTP и подключения БД находится в internal/platform.
 
 Пример K7 — [HTTP](../microservices/auth/internal/transport/httpapi/handlers.go) → [проверка пароля](../microservices/auth/internal/services/auth/auth_service.go) → [чтение пользователя](../microservices/auth/internal/storage/pgstorage/users.go).
+
+### Проверка ответов K2
+
+Route проверяет число участков, геометрию LineString, наличие неотрицательных длительностей и расстояний. Table проверяет размер квадратных матриц и согласованность метрик. Пара null в одной ячейке обоих массивов исключает только это направление. Несогласованные данные дают 503. Проверки недостижимости выполнялись на моделируемых ответах Go, реальный OSRM проверен на синтетическом кольце через tests/roads.py.
+
+Повторная проверка запуска охватила существующую схему Dispatch 001 и исходную public PostgreSQL 17 со стандартным комментарием. Обе дошли до 002. Неизвестный номер схемы останавливает запуск.
