@@ -4,12 +4,17 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"sla/internal/platform"
 	"sla/microservices/dispatch/internal/models"
 	"sla/microservices/dispatch/internal/services/dispatch"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
+
+var phonePattern = regexp.MustCompile(`^(?:(?:\+7|8)[ -]?)?(?:\([0-9]{3}\)|[0-9]{3})[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}$`)
+var namePattern = regexp.MustCompile(`^[\p{L}][\p{L} .’'-]*$`)
 
 func slots(list []models.Choice) []time.Time {
 	times := []time.Time{}
@@ -37,7 +42,9 @@ func booking(mux *http.ServeMux, svc dispatch.Service) {
 				list, e = svc.Search(r.Context(), &b.Query)
 				result = map[string]any{"windows": slots(list), "branch": b.Branch}
 			} else {
-				if len(b.Key) < 16 || len(b.Key) > 128 || strings.TrimSpace(b.Name) == "" || len(b.Name) > 200 || strings.TrimSpace(b.Contact) == "" || len(b.Contact) > 32 || b.Window.IsZero() {
+				b.Name = strings.TrimSpace(b.Name)
+				b.Contact = strings.TrimSpace(b.Contact)
+				if len(b.Key) < 16 || len(b.Key) > 128 || !namePattern.MatchString(b.Name) || utf8.RuneCountInString(b.Name) > 100 || !phonePattern.MatchString(b.Contact) || b.Window.IsZero() {
 					fail(400)
 					return
 				}

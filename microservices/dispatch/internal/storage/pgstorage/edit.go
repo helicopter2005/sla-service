@@ -32,7 +32,24 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		return e
 	}
 	var structural bool
+	var skills []string
+	var stock map[string]int
+	if v, ok := in.Changes["skills"]; ok {
+		if (in.Kind != "service" && in.Kind != "engineer") || json.Unmarshal(v, &skills) != nil || skills == nil {
+			return models.Invalid
+		}
+		structural = true
+	}
+	if v, ok := in.Changes["equipment"]; ok {
+		if (in.Kind != "service" && in.Kind != "shift") || json.Unmarshal(v, &stock) != nil || stock == nil {
+			return models.Invalid
+		}
+		structural = true
+	}
 	for field, value := range in.Changes {
+		if field == "skills" || field == "equipment" {
+			continue
+		}
 		_, ok := editable[in.Kind][field]
 		if !ok {
 			return models.Invalid
@@ -76,12 +93,18 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 	args := []any{in.ID}
 	q := "update " + table + " set "
 	for field, value := range in.Changes {
+		if field == "skills" || field == "equipment" {
+			continue
+		}
 		if len(args) > 1 {
 			q += ","
 		}
 		args = append(args, string(value))
 		col := editable[in.Kind][field]
 		q += fmt.Sprintf("%s=(json_populate_record(null::%s,json_build_object('%s',$%d::json))).%s", col, table, col, len(args), col)
+	}
+	if len(args) == 1 {
+		q += "id=id"
 	}
 	q += " where id=$1"
 	if in.Kind == "shift" {
@@ -106,6 +129,37 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		}
 		if overlap {
 			return models.Conflict
+		}
+	}
+	if skills != nil {
+		del, add := "delete from courier_skills where courier_id=$1", "insert into courier_skills values($1,$2)"
+		if in.Kind == "service" {
+			del, add = "delete from service_required_skills where service_id=$1", "insert into service_required_skills values($1,$2)"
+		}
+		if _, e = tx.ExecContext(ctx, del, in.ID); e != nil {
+			return e
+		}
+		for _, id := range skills {
+			if _, e = tx.ExecContext(ctx, add, in.ID, id); e != nil {
+				return models.Invalid
+			}
+		}
+	}
+	if stock != nil {
+		del, add := "delete from service_equipment where service_id=$1", "insert into service_equipment values($1,$2,$3)"
+		if in.Kind == "shift" {
+			del, add = "delete from shift_equipment where shift_id=$1", "insert into shift_equipment values($1,$2,0,0,0,0,$3)"
+		}
+		if _, e = tx.ExecContext(ctx, del, in.ID); e != nil {
+			return e
+		}
+		for id, n := range stock {
+			if n < 1 || n > 2147483647 {
+				return models.Invalid
+			}
+			if _, e = tx.ExecContext(ctx, add, in.ID, id, n); e != nil {
+				return models.Invalid
+			}
 		}
 	}
 	return tx.Commit()

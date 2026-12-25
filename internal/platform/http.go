@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -54,7 +56,7 @@ func Handle(mux *http.ServeMux, path, role string, h func(http.ResponseWriter, *
 				fail(resp.StatusCode)
 				return
 			}
-			if json.NewDecoder(resp.Body).Decode(&id) != nil || id.Role != role {
+			if json.NewDecoder(resp.Body).Decode(&id) != nil || !slices.Contains(strings.Split(role, "|"), id.Role) {
 				fail(403)
 				return
 			}

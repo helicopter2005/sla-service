@@ -9,7 +9,7 @@ import json,os,time
 assert os.environ.get('COMPOSE_PROJECT_NAME','').startswith(('slabooking','sla_ci_'))
 def db(query):return sql('dispatch_db',query)
 def create(kind,**data):
- return json.loads(call(1,'v1/create','admin',data=dict(kind=kind,**data)))['id']
+ return json.loads(call(1,'v1/create','dispatcher' if kind=='shift' else 'admin',data=dict(kind=kind,**data)))['id']
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 skill=create('skill',name=str(uuid4()))
 item=create('equipment',name=str(uuid4()),consumable=True)
@@ -28,7 +28,7 @@ def windows():
  return data['windows']
 slots=windows()
 assert len(slots)==1 and datetime.fromisoformat(slots[0])==tomorrow+timedelta(minutes=30),slots
-payload=dict(q,window=slots[0],name='Test',contact='000',key=str(uuid4()))
+payload=dict(q,window=slots[0],name='Test',contact='+70000000000',key=str(uuid4()))
 def state():
  return db(f"""select (select count(*) from orders where service_id='{srv}'),
  (select count(*) from courier_plans where shift_id='{shift}'),
@@ -55,7 +55,7 @@ print('race',sorted(r[0] for r in results))
 assert sorted(r[0] for r in results)==[200,409],results
 _,receipt,winner=next(r for r in results if r[0]==200)
 assert book(winner)[:2]==(200,receipt)
-assert book(dict(winner,contact='111'))[0]==409
+assert book(dict(winner,contact='+71111111111'))[0]==409
 assert state()=='1|1|1|1|1|1'
 assert not windows()
 print('idempotency, history, reservation and assignment OK')

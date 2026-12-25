@@ -45,8 +45,8 @@ for i in range(4):
 catalog=json.loads(call(1,'v1/catalog'))
 q=dict(service=catalog['services'][0]['id'],address=addresses[0],days=5)
 result=search()
-assert result['branch']==catalog['branches'][0]['id']
-payload=dict(q,window=result['windows'][0],key=str(uuid4()),name='QA',contact='000')
+assert result['branch']==next(b['id'] for b in catalog['branches'] if b['name']=='Load')
+payload=dict(q,window=result['windows'][0],key=str(uuid4()),name='QA',contact='+70000000000')
 before=count()
 call(1,'v1/windows',data=dict(q,address='Фикстура'),expected=400)
 call(1,'v1/book',data=dict(payload,address='Республики'),expected=400)

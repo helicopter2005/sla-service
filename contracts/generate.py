@@ -19,7 +19,7 @@ event=dict(eventId='00000000-0000-4000-8000-000000000001',recordedAt=t)
 key='10000000-0000-4000-8000-000000000001'
 query=dict(service=key,address='Фикстура',days=5)
 op(1,1,'windows',query,dict(windows=[t],branch=key))
-op(1,1,'book',dict(**query,key=key,window=t,name='Тест',contact='demo'),dict(order=key,status='confirmed',window=t))
+op(1,1,'book',dict(**query,key=key,window=t,name='Тест',contact='+70000000000'),dict(order=key,status='confirmed',window=t))
 for action in ('windows','book'):
  item=spec['paths']['/v1/'+action]['post']
  item['description']='Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Выберите точную строку из suggest. В тестовом режиме доступны Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
@@ -49,8 +49,8 @@ api['responses']['200']['content']['application/json']['schema']['required']=['s
 op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
 uid='10000000-0000-4000-8000-000000000001'
 op(1,1,'candidates',dict(branch=uid,service=uid,at=t),dict(candidates=[dict(shift=uid,engineer=uid,version=0,minutes=30)]),'dispatcher')
-op(1,1,'issue',dict(shift=uid,quantities={uid:1}),dict(status='active'),'admin')
-for path,desc in [('issue','Администратор. Полная выдача по UUID смены и оборудования, штуки. Повтор и дефицит возвращают 409 без изменений.'),('candidates','Диспетчер. UUID отделения и услуги, начало RFC3339. Повтор допустим. Длительность в минутах. Без проверки дороги.')]:
+op(1,1,'issue',dict(shift=uid,quantities={uid:1}),dict(status='active'),'dispatcher')
+for path,desc in [('issue','Диспетчер. Полная выдача по UUID смены и оборудования, штуки. Повтор и дефицит возвращают 409 без изменений.'),('candidates','Диспетчер. UUID отделения и услуги, начало RFC3339. Повтор допустим. Длительность в минутах. Без проверки дороги.')]:
  item=spec['paths']['/v1/'+path]['post']
  item['description']='Dispatch. '+desc
  item['operationId']=path
@@ -95,16 +95,23 @@ for action in ('status','plan'):
   props=item['requestBody']['content']['application/json']['schema']['properties']
   props['status']['enum']=['en_route','arrived','in_progress','completed']
   props['version']=dict(type='integer',minimum=1)
-for action in ('admin-schedule','assign','release'):
+for action in ('assign','release'):
  payload=dict(branch=uid,day='2027-01-11')
- if action!='admin-schedule':payload.update(order=uid,version=1,**{'from':uid})
+ payload.update(order=uid,version=1,**{'from':uid})
  if action=='assign':payload['shift']=uid
- op(1,1,action,payload,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'admin')
- spec['paths']['/v1/'+action]['post']['description']='Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.'
+ op(1,1,action,payload,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'dispatcher')
+ spec['paths']['/v1/'+action]['post']['description']='Диспетчер Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать schedule. Назначение закрепляет будущий визит, release снимает закрепление.'
 op(1,1,'reports',{'branch':uid,'from':'2027-01-11','to':'2027-01-11'},dict(total=1,cancelled=0,corrected=0,completed=1,early=0,late=0,onTime=1,missing=0,pending=0,sla=100,deviation=2,engineers=[dict(id=uid,name='Test',jobs=1,planned=1800,available=3600,actual=1500,measured=1,utilization=50)]),'dispatcher')
 report=spec['paths']['/v1/reports']['post']
 report['description']='US12. Даты включительно по отделению, до 366 дней. deviation в минутах, sla и utilization в процентах, длительности в секундах.'
 fields=report['responses']['200']['content']['application/json']['schema']['properties']
 for k in ('sla','deviation'):fields[k]['nullable']=True
 for k in ('actual','utilization'):fields['engineers']['items']['properties'][k]['nullable']=True
+for action in ('resources','create','edit'):
+ item=spec['paths']['/v1/'+action]['post']
+ item['x-roles']=['admin','dispatcher']
+ item['description']='resources читают обе роли. Для create/edit только dispatcher управляет shift, только admin остальными справочниками. skills — список UUID, equipment — объект UUID → положительное количество. В changes поля целиком заменяют соответствующие наборы.'
+props=spec['paths']['/v1/book']['post']['requestBody']['content']['application/json']['schema']['properties']
+props['contact']['pattern']=r'^(?:(?:\+7|8)[ -]?)?(?:\([0-9]{3}\)|[0-9]{3})[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}$'
+props['name']['maxLength']=100
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

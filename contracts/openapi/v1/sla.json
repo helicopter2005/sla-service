@@ -387,10 +387,12 @@
                     "type": "string"
                   },
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 100
                   },
                   "contact": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^(?:(?:\\+7|8)[ -]?)?(?:\\([0-9]{3}\\)|[0-9]{3})[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}$"
                   }
                 },
                 "required": [
@@ -410,7 +412,7 @@
                 "key": "10000000-0000-4000-8000-000000000001",
                 "window": "2027-01-11T09:00:00+05:00",
                 "name": "Тест",
-                "contact": "demo"
+                "contact": "+70000000000"
               }
             }
           }
@@ -2842,13 +2844,13 @@
           }
         ],
         "x-port": 1,
-        "x-role": "admin",
+        "x-role": "dispatcher",
         "security": [
           {
             "employee": []
           }
         ],
-        "description": "Dispatch. Администратор. Полная выдача по UUID смены и оборудования, штуки. Повтор и дефицит возвращают 409 без изменений.",
+        "description": "Dispatch. Диспетчер. Полная выдача по UUID смены и оборудования, штуки. Повтор и дефицит возвращают 409 без изменений.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -3229,7 +3231,7 @@
             "employee": []
           }
         ],
-        "description": "Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.",
+        "description": "resources читают обе роли. Для create/edit только dispatcher управляет shift, только admin остальными справочниками. skills — список UUID, equipment — объект UUID → положительное количество. В changes поля целиком заменяют соответствующие наборы.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -3412,7 +3414,11 @@
               }
             }
           }
-        }
+        },
+        "x-roles": [
+          "admin",
+          "dispatcher"
+        ]
       }
     },
     "/v1/create": {
@@ -3433,7 +3439,7 @@
             "employee": []
           }
         ],
-        "description": "Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.",
+        "description": "resources читают обе роли. Для create/edit только dispatcher управляет shift, только admin остальными справочниками. skills — список UUID, equipment — объект UUID → положительное количество. В changes поля целиком заменяют соответствующие наборы.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -3653,7 +3659,11 @@
               }
             }
           }
-        }
+        },
+        "x-roles": [
+          "admin",
+          "dispatcher"
+        ]
       }
     },
     "/v1/edit": {
@@ -3674,7 +3684,7 @@
             "employee": []
           }
         ],
-        "description": "Dispatch. Администратор. Частичное изменение справочника по UUID. Повтор устанавливает те же значения. 409 при влиянии на действующий план.",
+        "description": "resources читают обе роли. Для create/edit только dispatcher управляет shift, только admin остальными справочниками. skills — список UUID, equipment — объект UUID → положительное количество. В changes поля целиком заменяют соответствующие наборы.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -3836,7 +3846,11 @@
               }
             }
           }
-        }
+        },
+        "x-roles": [
+          "admin",
+          "dispatcher"
+        ]
       }
     },
     "/v1/schedule": {
@@ -4728,221 +4742,6 @@
         }
       }
     },
-    "/v1/admin-schedule": {
-      "post": {
-        "tags": [
-          "K1"
-        ],
-        "operationId": "admin-schedule",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
-        "x-port": 1,
-        "x-role": "admin",
-        "security": [
-          {
-            "employee": []
-          }
-        ],
-        "description": "Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.",
-        "responses": {
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                },
-                "example": {
-                  "error": "Bad Request"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                },
-                "example": {
-                  "error": "Unauthorized"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                },
-                "example": {
-                  "error": "Forbidden"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                },
-                "example": {
-                  "error": "Conflict"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ]
-                },
-                "example": {
-                  "error": "Service Unavailable"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Мок или результат адаптера",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "status": {
-                      "type": "string"
-                    },
-                    "routes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "ID": {
-                            "type": "string"
-                          },
-                          "Engineer": {
-                            "type": "string"
-                          },
-                          "Version": {
-                            "type": "number"
-                          }
-                        },
-                        "required": [
-                          "ID",
-                          "Engineer",
-                          "Version"
-                        ]
-                      }
-                    },
-                    "seconds": {
-                      "type": "number"
-                    },
-                    "moved": {
-                      "type": "number"
-                    }
-                  },
-                  "required": [
-                    "status",
-                    "routes",
-                    "seconds",
-                    "moved"
-                  ]
-                },
-                "example": {
-                  "status": "current",
-                  "routes": [
-                    {
-                      "ID": "10000000-0000-4000-8000-000000000001",
-                      "Engineer": "10000000-0000-4000-8000-000000000001",
-                      "Version": 1
-                    }
-                  ],
-                  "seconds": 0,
-                  "moved": 0
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "branch": {
-                    "type": "string"
-                  },
-                  "day": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "branch",
-                  "day"
-                ]
-              },
-              "example": {
-                "branch": "10000000-0000-4000-8000-000000000001",
-                "day": "2027-01-11"
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/assign": {
       "post": {
         "tags": [
@@ -4955,13 +4754,13 @@
           }
         ],
         "x-port": 1,
-        "x-role": "admin",
+        "x-role": "dispatcher",
         "security": [
           {
             "employee": []
           }
         ],
-        "description": "Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.",
+        "description": "Диспетчер Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать schedule. Назначение закрепляет будущий визит, release снимает закрепление.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -5190,13 +4989,13 @@
           }
         ],
         "x-port": 1,
-        "x-role": "admin",
+        "x-role": "dispatcher",
         "security": [
           {
             "employee": []
           }
         ],
-        "description": "Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.",
+        "description": "Диспетчер Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать schedule. Назначение закрепляет будущий визит, release снимает закрепление.",
         "responses": {
           "400": {
             "description": "Bad Request",

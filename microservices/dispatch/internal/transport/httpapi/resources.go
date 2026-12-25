@@ -32,7 +32,7 @@ func resources(mux *http.ServeMux, svc dispatch.Service) {
 		}
 		json.NewEncoder(w).Encode(map[string]any{"candidates": list})
 	})
-	platform.Handle(mux, "issue", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+	platform.Handle(mux, "issue", "dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var in models.Issue
 		if !decode(r, &in) || !uuid.MatchString(in.Shift) || in.Quantities == nil {
 			fail(400)

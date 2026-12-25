@@ -54,6 +54,7 @@ with sync_playwright() as pw:
         page.goto('http://127.0.0.1:8700/dispatcher')
         page.get_by_label('Пароль').fill(password)
         page.get_by_role('button',name='Войти',exact=True).click()
+        page.get_by_label('Отделение').select_option(label='Load')
         page.get_by_label('Дата смены').fill(day)
         page.locator('.report summary').click()
         page.get_by_role('button',name='Сформировать').click()

@@ -13,7 +13,7 @@ search=dict(service=uid,branch=uid,at=at.isoformat())
 def candidates():
  return json.loads(call(1,'v1/candidates','dispatcher',data=search))['candidates']
 def issue(n,status=200):
- return call(1,'v1/issue','admin',status,dict(shift=uid,quantities={uid:n}))
+ return call(1,'v1/issue','dispatcher',status,dict(shift=uid,quantities={uid:n}))
 
 db("""BEGIN;
 insert into branches values('@','Test','Test',57,65,'Asia/Yekaterinburg',true);
@@ -43,7 +43,7 @@ try:
   from urllib.error import HTTPError
   from urllib.request import Request,urlopen
   from check import prefix,password,base64
-  req=Request(f'http://127.0.0.1:{prefix}01/v1/issue',json.dumps(dict(shift=uid,quantities={uid:5})).encode(),{'Authorization':'Basic '+base64.b64encode(('admin:'+password).encode()).decode(),'Content-Type':'application/json'})
+  req=Request(f'http://127.0.0.1:{prefix}01/v1/issue',json.dumps(dict(shift=uid,quantities={uid:5})).encode(),{'Authorization':'Basic '+base64.b64encode(('dispatcher:'+password).encode()).decode(),'Content-Type':'application/json'})
   try:
    with urlopen(req,timeout=6) as res:return res.status
   except HTTPError as e:return e.code

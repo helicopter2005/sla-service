@@ -7,7 +7,7 @@ def db(q):return sql('dispatch_db',q)
 def api(path,role='',status=200,**body):
  return json.loads(call(4 if path=='login' else 1,'v1/'+path,role,status,body))
 def create(kind,**body):
- return api('create','admin',kind=kind,**body)['id']
+ return api('create','dispatcher' if kind=='shift' else 'admin',kind=kind,**body)['id']
 uid=api('login','engineer')['ID']
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 item=create('equipment',name=str(uuid4()),consumable=True)
@@ -17,10 +17,10 @@ eng=create('engineer',skills=[skill],name='Test',employee=uid,branch=branch)
 try:
  now=datetime.now(timezone.utc)
  shift=create('shift',branch=branch,engineer=eng,start=(now-timedelta(hours=1)).isoformat(),end=(now+timedelta(hours=6)).isoformat(),minutes=0,equipment={item:2})
- api('issue','admin',shift=shift,quantities={item:2})
+ api('issue','dispatcher',shift=shift,quantities={item:2})
  q=dict(service=srv,branch=branch,address='Фикстура',days=2)
  slot=api('windows',**q)['windows'][0]
- order=api('book',**q,key=str(uuid4()),window=slot,name='Test',contact='000')['order']
+ order=api('book',**q,key=str(uuid4()),window=slot,name='Test',contact='+70000000000')['order']
  plan=api('plan','engineer')['shifts']
  assert len(plan)==1 and plan[0]['orders'][0]['order']==order
  def event(state,code=200,**kwargs):

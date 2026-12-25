@@ -8,9 +8,9 @@ def db(query):return sql('dispatch_db',query)
 def api(path,data,status=200,role='dispatcher'):
  return json.loads(call(1,'v1/'+path,role,status,data))
 def create(kind,**data):
- return api('create',dict(kind=kind,**data),role='admin')['id']
+ return api('create',dict(kind=kind,**data),role='dispatcher' if kind=='shift' else 'admin')['id']
 def edit(kind,id,status=200,**changes):
- return api('edit',dict(kind=kind,id=id,changes=changes),status,'admin')
+ return api('edit',dict(kind=kind,id=id,changes=changes),status,'dispatcher' if kind=='shift' else 'admin')
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 skill=create('skill',name=str(uuid4()))
 item=create('equipment',name=str(uuid4()),consumable=True)
@@ -25,7 +25,7 @@ def shift():
  eng=create('engineer',name='Test',branch=branch,skills=[skill])
  return create('shift',branch=branch,engineer=eng,start=at(0),end=at(360),minutes=10,equipment={item:4})
 def book(minutes):
- return api('book',dict(branch=branch,service=srv,days=5,address='Фикстура',window=at(minutes),key=str(uuid4()),name='Demo',contact='000'),role='')['order']
+ return api('book',dict(branch=branch,service=srv,days=5,address='Фикстура',window=at(minutes),key=str(uuid4()),name='Demo',contact='+70000000000'),role='')['order']
 day=dict(branch=branch,day=tomorrow.date().isoformat())
 def plan(action='schedule',status=200,**changes):return api(action,dict(day,**changes),status)
 def assignments(result):

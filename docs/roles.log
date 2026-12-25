@@ -1,0 +1,23 @@
+v1/resources dispatcher 200
+Seeds OK
+v1/create admin 403
+v1/edit admin 403
+v1/issue admin 403
+v1/assign admin 403
+v1/release admin 403
+v1/create dispatcher 403
+v1/edit dispatcher 403
+Edit multiple skills and supplies OK
+v1/resources dispatcher 200
+v1/edit dispatcher 409
+v1/create dispatcher 409
+Overlaps rejected on create/edit, adjacent shifts accepted
+v1/book  400
+v1/book  400
+v1/book  400
+v1/book  400
+v1/book  400
+v1/book  400
+Name and phone validation OK
+Dispatcher manual pin and release OK
+Dispatcher issue OK

@@ -37,6 +37,11 @@ type Data = Catalog & {
     engineers: Row[];
     shifts: Row[];
     stock: Stock[];
+    engineerSkills: { courier_id: string; skill_id: string }[] | null;
+    serviceSkills: { service_id: string; skill_id: string }[] | null;
+    requirements:
+      | { service_id: string; equipment_id: string; quantity: number }[]
+      | null;
   };
 };
 const kinds = {
@@ -49,14 +54,50 @@ const kinds = {
 };
 type Kind = keyof typeof kinds;
 const local = (t: string) => day(t) + "T" + clock(t);
-export default function Admin() {
+function EquipmentChoice({ item, initial }: { item: Row; initial: number }) {
+  const [enabled, toggle] = useState(initial > 0);
+  return (
+    <div className="kit-choice">
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => toggle(e.target.checked)}
+        />
+        {item.name}
+      </label>
+      {enabled && (
+        <label>
+          Количество, шт.
+          <input
+            aria-label={"Количество " + item.name}
+            name={"qty-" + item.id}
+            required
+            type="number"
+            min={1}
+            max={2147483647}
+            defaultValue={initial || 1}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+type Operations = {
+  auth: string;
+  branch: string;
+  date: string;
+  tab: "plan" | "shift";
+  back: (branch: string, date: string) => void;
+};
+export default function Admin({ operations: op }: { operations?: Operations }) {
   const [pwd, password] = useState(""),
-    [auth, signin] = useState(""),
+    [auth, signin] = useState(op?.auth || ""),
     [data, set] = useState<Data>(),
-    [branch, choose] = useState(""),
-    [date, setDate] = useState(day(new Date().toISOString()));
+    [branch, choose] = useState(op?.branch || ""),
+    [date, setDate] = useState(op?.date || day(new Date().toISOString()));
   const [routes, plan] = useState<Route[]>([]),
-    [tab, show] = useState<Kind | "plan">("plan"),
+    [tab, show] = useState<Kind | "plan">(op?.tab || "branch"),
     [draft, edit] = useState<Partial<Row>>(),
     [issue, give] = useState(false);
   const [busy, wait] = useState(false),
@@ -85,13 +126,17 @@ export default function Admin() {
   async function load(key = auth) {
     const d = await post<Data>("resources", {}, key);
     set(d);
-    const id = branch || d.branches[0]?.id || "";
+    const id =
+      branch ||
+      d.branches.find((b) => b.name === "Центральное отделение")?.id ||
+      d.branches[0]?.id ||
+      "";
     choose(id);
-    if (id && date)
+    if (op && tab === "plan" && id && date)
       plan(
         (
           await post<{ routes: Route[] }>(
-            "admin-schedule",
+            "schedule",
             { branch: id, day: date },
             key,
           )
@@ -104,7 +149,7 @@ export default function Admin() {
       plan([]);
       run(() => load());
     }
-  }, [branch, date]);
+  }, [branch, date, op ? tab : null]);
   async function change(path: string, body: unknown) {
     await run(async () => {
       await post(path, body, auth);
@@ -113,6 +158,13 @@ export default function Admin() {
       say("Изменения сохранены");
     });
   }
+  if (op && (!auth || !data))
+    return (
+      <div className="card">
+        <button onClick={() => op.back(branch, date)}>План смен</button>
+        <p>{error || "Загрузка…"}</p>
+      </div>
+    );
   if (!auth || !data)
     return (
       <form
@@ -161,6 +213,17 @@ export default function Admin() {
   const who = (id?: string) =>
     lists.engineer.find((x) => x.id === id)?.name || "Инженер";
   const stock = (r.stock || []).filter((x) => x.shift_id === draft?.id);
+  const linked =
+    tab === "engineer"
+      ? (r.engineerSkills || []).filter((s) => s.courier_id === draft?.id)
+      : (r.serviceSkills || []).filter((s) => s.service_id === draft?.id);
+  const skillIds = linked.map((s) => s.skill_id);
+  const quantities: Record<string, number> = {};
+  if (tab === "shift")
+    for (const x of stock) quantities[x.equipment_id] = x.planned_quantity;
+  if (tab === "service")
+    for (const x of r.requirements || [])
+      if (x.service_id === draft?.id) quantities[x.equipment_id] = x.quantity;
   function save(f: HTMLFormElement) {
     const form = new FormData(f),
       values: Record<string, unknown> = {},
@@ -180,8 +243,48 @@ export default function Admin() {
     if (issue)
       return change("issue", { shift: draft?.id, quantities: equipment });
     if (tab === "equipment") values.consumable = form.has("consumable");
-    if (draft?.id)
+    if (tab === "shift") {
+      const a = Date.parse(String(values.start)),
+        b = Date.parse(String(values.end));
+      if (b <= a + Number(values.minutes) * 60000) {
+        warn("Конец смены должен быть позже окончания подготовки.");
+        return;
+      }
+      const conflict = lists.shift.find(
+        (x) =>
+          x.id !== draft?.id &&
+          x.courier_id === (draft?.courier_id || values.engineer) &&
+          Date.parse(x.start_at!) < b &&
+          Date.parse(x.end_at!) > a,
+      );
+      if (conflict) {
+        warn(
+          "Инженер уже занят с " +
+            local(conflict.start_at!).replace("T", " ") +
+            " до " +
+            local(conflict.end_at!).replace("T", " "),
+        );
+        return;
+      }
+    }
+    if (draft?.id) {
+      const ids = form.getAll("skills").map(String);
+      if (
+        (tab === "engineer" || tab === "service") &&
+        (ids.length !== skillIds.length ||
+          ids.some((id) => !skillIds.includes(id)))
+      )
+        values.skills = ids;
+      if (
+        (tab === "service" || tab === "shift") &&
+        (Object.keys(equipment).length !== Object.keys(quantities).length ||
+          Object.keys(equipment).some((k) => equipment[k] !== quantities[k]))
+      )
+        values.equipment = equipment;
+      if (tab === "service" && values.minutes === draft.minutes)
+        delete values.minutes;
       return change("edit", { kind: tab, id: draft.id, changes: values });
+    }
     return change("create", {
       ...values,
       kind: tab,
@@ -194,8 +297,8 @@ export default function Admin() {
     <div className="desk">
       <div className="bar">
         <div>
-          <div className="eyebrow">Администратор</div>
-          <h1>Ресурсы и назначения</h1>
+          <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
+          <h1>{op ? "Смены и назначения" : "Справочники и сотрудники"}</h1>
         </div>
         <button onClick={() => location.reload()}>
           <LogOut />
@@ -215,19 +318,31 @@ export default function Admin() {
               </option>
             ))}
           </select>
-          <input
-            type="date"
-            aria-label="Дата смены"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          {op && (
+            <input
+              type="date"
+              aria-label="Дата смены"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          )}
           <button onClick={() => run(() => load())}>
             <RefreshCw />
             Обновить
           </button>
         </div>
         <div className="tabs">
-          {(["plan", ...Object.keys(kinds)] as (Kind | "plan")[]).map((t) => (
+          {op && (
+            <button onClick={() => op.back(branch, date)}>План смен</button>
+          )}
+          {(
+            (op
+              ? ["shift", "plan"]
+              : Object.keys(kinds).filter((k) => k !== "shift")) as (
+              | Kind
+              | "plan"
+            )[]
+          ).map((t) => (
             <button
               key={t}
               className={tab === t ? "chosen" : ""}
@@ -376,15 +491,22 @@ export default function Admin() {
                       Выдать комплект
                     </button>
                   )}
-                  <button
-                    onClick={() => {
-                      warn("");
-                      give(false);
-                      edit(x);
-                    }}
-                  >
-                    Изменить
-                  </button>
+                  {(tab !== "shift" || x.status === "planned") && (
+                    <button
+                      onClick={() => {
+                        warn("");
+                        give(false);
+                        edit(x);
+                      }}
+                    >
+                      Изменить
+                    </button>
+                  )}
+                  {tab === "shift" && x.status !== "planned" && (
+                    <small>
+                      {x.status === "active" ? "На смене" : "Смена завершена"}
+                    </small>
+                  )}
                 </div>
               ))}
           </section>
@@ -424,7 +546,12 @@ export default function Admin() {
                 {tab !== "shift" && (
                   <label>
                     Название или имя
-                    <input name="name" required defaultValue={draft.name} />
+                    <input
+                      name="name"
+                      required
+                      maxLength={150}
+                      defaultValue={draft.name}
+                    />
                   </label>
                 )}
                 {tab === "branch" && (
@@ -525,26 +652,36 @@ export default function Admin() {
                     />
                   </label>
                 )}
-                {!draft.id &&
-                  (tab === "service" || tab === "engineer") &&
+                {(tab === "service" || tab === "engineer") && (
+                  <h3>Навыки · выберите один или несколько</h3>
+                )}
+                {(tab === "service" || tab === "engineer") &&
                   lists.skill.map((x) => (
                     <label key={x.id}>
-                      <input type="checkbox" name="skills" value={x.id} />
+                      <input
+                        type="checkbox"
+                        name="skills"
+                        value={x.id}
+                        defaultChecked={skillIds.includes(x.id)}
+                      />
                       {x.name}
                     </label>
                   ))}
-                {!draft.id &&
-                  (tab === "service" || tab === "shift") &&
+                {(tab === "service" || tab === "shift") && (
+                  <>
+                    <h3>Оборудование</h3>
+                    <small>
+                      Отметьте нужные позиции и укажите количество каждой.
+                    </small>
+                  </>
+                )}
+                {(tab === "service" || tab === "shift") &&
                   lists.equipment.map((x) => (
-                    <label key={x.id}>
-                      {x.name}, шт.
-                      <input
-                        name={"qty-" + x.id}
-                        type="number"
-                        min={0}
-                        defaultValue={0}
-                      />
-                    </label>
+                    <EquipmentChoice
+                      key={x.id}
+                      item={x}
+                      initial={quantities[x.id] || 0}
+                    />
                   ))}
               </>
             )}

@@ -1,3 +1,4 @@
+import Admin from "./Admin";
 import Reports from "./Reports";
 import { useEffect, useState } from "react";
 import {
@@ -34,7 +35,10 @@ const now = () => new Date().toISOString();
 export default function Desk({ branches }: Catalog) {
   const [auth, sign] = useState(""),
     [password, type] = useState(""),
-    [branch, choose] = useState(branches[0].id),
+    [branch, choose] = useState(
+      branches.find((b) => b.name === "Центральное отделение")?.id ||
+        branches[0].id,
+    ),
     [date, setDate] = useState(day(now()));
   const [routes, set] = useState<Route[]>([]),
     [busy, wait] = useState(false),
@@ -44,6 +48,7 @@ export default function Desk({ branches }: Catalog) {
     [until, delay] = useState(""),
     [filter, find] = useState(""),
     [updated, stamp] = useState("");
+  const [section, openSection] = useState<"shift" | "plan">();
   const q = { branch, day: date };
   async function login() {
     wait(true);
@@ -94,8 +99,8 @@ export default function Desk({ branches }: Catalog) {
   useEffect(() => {
     set([]);
     stamp("");
-    if (auth && date) load();
-  }, [auth, branch, date]);
+    if (auth && date && !section) load();
+  }, [auth, branch, date, section]);
   function prompt(a: Action) {
     const t =
       a.job?.Forecast || a.job?.End || a.shift.Available || a.shift.Ready;
@@ -134,6 +139,22 @@ export default function Desk({ branches }: Catalog) {
         </button>
       </form>
     );
+  if (section)
+    return (
+      <Admin
+        operations={{
+          auth,
+          branch,
+          date,
+          tab: section,
+          back: (id, d) => {
+            choose(id);
+            setDate(d);
+            openSection(undefined);
+          },
+        }}
+      />
+    );
   const jobs = routes.flatMap((s) => s.Jobs);
   const delayed = jobs.filter(
     (j) =>
@@ -153,6 +174,13 @@ export default function Desk({ branches }: Catalog) {
         </button>
       </div>
       <fieldset disabled={busy}>
+        <div className="tabs">
+          <button className="chosen" aria-current="page">
+            План смен
+          </button>
+          <button onClick={() => openSection("shift")}>Смены</button>
+          <button onClick={() => openSection("plan")}>Назначения</button>
+        </div>
         <div className="toolbar">
           <select
             aria-label="Отделение"

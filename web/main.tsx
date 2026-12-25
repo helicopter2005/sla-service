@@ -50,10 +50,10 @@ function App() {
           </p>
         ) : !catalog ? (
           <p>Загрузка…</p>
+        ) : desk && catalog.branches.length ? (
+          <Desk {...catalog} />
         ) : !catalog.branches.length || !catalog.services.length ? (
           <p>В справочнике пока нет отделений или услуг.</p>
-        ) : desk ? (
-          <Desk {...catalog} />
         ) : (
           <Client {...catalog} />
         )}

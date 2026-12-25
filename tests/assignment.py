@@ -3,9 +3,9 @@ from datetime import datetime,timezone,timedelta
 from uuid import uuid4
 import json,os
 assert os.environ.get('COMPOSE_PROJECT_NAME','').startswith(('slabooking','sla_ci_'))
-def api(path,data,role='admin',expected=200):
+def api(path,data,role='dispatcher',expected=200):
  return json.loads(call(1,'v1/'+path,role,expected,data))
-def create(kind,**data):return api('create',dict(kind=kind,**data))['id']
+def create(kind,**data):return api('create',dict(kind=kind,**data),'dispatcher' if kind=='shift' else 'admin')['id']
 skill=create('skill',name=str(uuid4()))
 srv=create('service',name=str(uuid4()),minutes=30,skills=[skill])
 date=(datetime.now(timezone(timedelta(hours=5)))+timedelta(days=1)).replace(hour=9,minute=0,second=0,microsecond=0)
@@ -22,10 +22,10 @@ bad=shift(a,[])
 q=dict(service=srv,address='Фикстура',days=3)
 w=api('windows',dict(q,branch=b),'')
 assert w['branch']==a and api('windows',dict(q,address='Фикстура 2'),'')['branch']==b
-order=api('book',dict(q,window=w['windows'][1],key=str(uuid4()),name='Demo',contact='000',branch=b),'')['order']
+order=api('book',dict(q,window=w['windows'][1],key=str(uuid4()),name='Demo',contact='+70000000000',branch=b),'')['order']
 day=dict(branch=a,day=date.date().isoformat())
 def current():
- return next(r for r in api('admin-schedule',day)['routes'] if r['Jobs'])
+ return next(r for r in api('schedule',day)['routes'] if r['Jobs'])
 def grant():
  return json.loads(call(3,'v1/tracking-link','dispatcher',200,dict(order=order)))['token']
 def gone(token):
@@ -35,7 +35,7 @@ old=grant()
 target=other if src['ID']==x else x
 req=dict(day,order=order,version=src['Version'],**{'from':src['ID']})
 api('assign',dict(req,shift=bad),expected=409)
-api('assign',dict(req,shift=target),'dispatcher',403)
+api('assign',dict(req,shift=target),'admin',403)
 assert current()==src
 api('assign',dict(req,shift=target))
 gone(old)

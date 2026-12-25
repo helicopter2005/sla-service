@@ -710,3 +710,25 @@ nav a.staff {
 .address a {
   color: inherit;
 }
+
+.kit-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid #dfe8ee;
+  padding: 10px 0;
+}
+.kit-choice label {
+  margin: 0;
+  display: block;
+}
+.editor input[type="checkbox"] {
+  height: 18px;
+  width: 18px;
+  vertical-align: middle;
+  accent-color: #147565;
+}
+.editor h3 {
+  margin: 22px 0 8px;
+}

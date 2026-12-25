@@ -53,7 +53,14 @@ export default function Client({ services, branches }: Catalog) {
     setDay(w.length ? day(w[0]) : "");
     move(1);
   }
+  const validPhone =
+    /^(?:(?:\+7|8)[ -]?)?(?:\([0-9]{3}\)|[0-9]{3})[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}$/.test(
+      phone.trim(),
+    );
+  const validName =
+    /^[\p{L}][\p{L} .’'-]*$/u.test(name.trim()) && name.trim().length <= 100;
   async function submit() {
+    if (step === 2 && (!validPhone || !validName)) return;
     if (!address || busy) return;
     if (step === 1) {
       move(2);
@@ -254,7 +261,15 @@ export default function Client({ services, branches }: Catalog) {
                     autoComplete="off"
                   />
                 </label>
-                <small>Укажите не менее 10 цифр.</small>
+                <small>10 цифр без кода страны или 11 цифр с +7 или 8.</small>
+                {phone && !validPhone && (
+                  <p role="alert">
+                    Проверьте телефон. Пример +7 (999) 123-45-67
+                  </p>
+                )}
+                {name && !validName && (
+                  <p role="alert">Укажите имя буквами, до 100 символов.</p>
+                )}
               </>
             )}
             {error && <p role="alert">{error}</p>}
@@ -277,10 +292,7 @@ export default function Client({ services, branches }: Catalog) {
                   busy ||
                   !address ||
                   (step === 1 && !selected) ||
-                  (step === 2 &&
-                    (!name.trim() ||
-                      !/^\+?[\d ()-]+$/.test(phone) ||
-                      phone.replace(/\D/g, "").length < 10))
+                  (step === 2 && (!validName || !validPhone))
                 }
               >
                 {busy

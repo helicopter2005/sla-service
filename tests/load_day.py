@@ -11,10 +11,10 @@ def db(q):
     return sql('dispatch_db',q)
 
 def create(kind,**values):
-    return json.loads(call(1,'v1/create','admin',data=dict(kind=kind,**values)))['id']
+    return json.loads(call(1,'v1/create','dispatcher' if kind=='shift' else 'admin',data=dict(kind=kind,**values)))['id']
 
 def populate():
-    assert db("select count(*) from branches")=='0','Use a fresh project'
+    assert db("select count(*) from courier_shifts")=='0','Use a fresh project'
     branch=create('branch',name='Load',address='Test',latitude=57.1522,longitude=65.5272)
     skill=create('skill',name='Load')
     item=create('equipment',name='Load',consumable=True)
@@ -25,7 +25,7 @@ def populate():
         create('shift',branch=branch,engineer=engineer,start=day.isoformat(),end=(day+timedelta(hours=9)).isoformat(),minutes=15,equipment={item:8})
     def book(i):
         window=day+timedelta(hours=1+2*(i//30))
-        body=dict(service=service,days=5,address=addresses[i%len(addresses)],window=window.isoformat(),name='Test',contact='000',key=str(uuid4()))
+        body=dict(service=service,days=5,address=addresses[i%len(addresses)],window=window.isoformat(),name='Test',contact='+70000000000',key=str(uuid4()))
         return json.loads(call(1,'v1/book',data=body))['order']
     start=time.monotonic()
     with ThreadPoolExecutor(2) as pool:

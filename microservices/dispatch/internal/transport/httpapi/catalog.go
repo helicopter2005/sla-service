@@ -12,7 +12,7 @@ import (
 )
 
 func catalog(mux *http.ServeMux, svc dispatch.Service) {
-	for path, role := range map[string]string{"catalog": "", "resources": "admin"} {
+	for path, role := range map[string]string{"catalog": "", "resources": "admin|dispatcher"} {
 		platform.Handle(mux, path, role, func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 			out, e := svc.Resources.Catalog(r.Context(), role != "")
 			if e != nil {
@@ -22,10 +22,14 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 			w.Write(out)
 		})
 	}
-	platform.Handle(mux, "edit", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+	platform.Handle(mux, "edit", "admin|dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var in models.Edit
 		if !decode(r, &in) || !uuid.MatchString(in.ID) {
 			fail(400)
+			return
+		}
+		if (in.Kind == "shift") != (platform.Employee(r.Context()).Role == "dispatcher") {
+			fail(403)
 			return
 		}
 		for k, v := range in.Changes {
@@ -54,9 +58,23 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 			fail(503)
 		}
 	})
-	platform.Handle(mux, "create", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+	platform.Handle(mux, "create", "admin|dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var c models.Catalog
-		if !decode(r, &c) || c.Kind != "shift" && strings.TrimSpace(c.Name) == "" || c.Kind == "branch" && (strings.TrimSpace(c.Address) == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180) || c.Kind == "shift" && (c.Start.IsZero() || !c.Start.Before(c.End)) || c.Minutes < 0 || c.Minutes > 1440 {
+		if !decode(r, &c) {
+			fail(400)
+			return
+		}
+		if (c.Kind == "shift") != (platform.Employee(r.Context()).Role == "dispatcher") {
+			fail(403)
+			return
+		}
+		for id, n := range c.Equipment {
+			if !uuid.MatchString(id) || n < 1 || n > 2147483647 {
+				fail(400)
+				return
+			}
+		}
+		if c.Kind != "shift" && strings.TrimSpace(c.Name) == "" || c.Kind == "branch" && (strings.TrimSpace(c.Address) == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180) || c.Kind == "shift" && (c.Start.IsZero() || !c.Start.Before(c.End)) || c.Minutes < 0 || c.Minutes > 1440 {
 			fail(400)
 			return
 		}

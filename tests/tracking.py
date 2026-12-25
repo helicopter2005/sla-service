@@ -9,7 +9,7 @@ def api(path,body,role='',expected=200):
  port=3 if path in ('gps','tracking-link','position','revoke') else 1
  return json.loads(call(port,'v1/'+path,role,expected,body))
 def create(kind,**body):
- return api('create',dict(kind=kind,**body),'admin')['id']
+ return api('create',dict(kind=kind,**body),'dispatcher' if kind=='shift' else 'admin')['id']
 def now():return datetime.now(timezone.utc)
 def link(order):return api('tracking-link',dict(order=order),'dispatcher')['token']
 def position(token,state):
@@ -24,11 +24,11 @@ def setup(role,who):
  service=create('service',name=str(uuid4()),minutes=30,skills=[skill])
  engineer=create('engineer',name='Test',branch=b,skills=[skill],employee=who)
  shift=create('shift',branch=b,engineer=engineer,start=(now()-timedelta(hours=1)).isoformat(),end=(now()+timedelta(hours=5)).isoformat(),minutes=0)
- api('issue',dict(shift=shift,quantities={}),'admin')
+ api('issue',dict(shift=shift,quantities={}),'dispatcher')
  q=dict(service=service,days=2,address='Фикстура')
  orders=[]
  for slot in api('windows',q)['windows'][:2]:
-  orders.append(api('book',dict(q,window=slot,name='Demo',contact='000',key=str(uuid4())))['order'])
+  orders.append(api('book',dict(q,window=slot,name='Demo',contact='+70000000000',key=str(uuid4())))['order'])
  def event(order,state):
   api('status',dict(eventId=str(uuid4()),shift=shift,order=order,status=state,version=2,recordedAt=now().isoformat()),role)
  def gps(lat,when=None):

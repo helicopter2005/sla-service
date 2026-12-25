@@ -7,7 +7,7 @@ env=dict(s.split('=',1) for s in Path('.env').read_text('utf8').splitlines() if 
 if os.getenv('APP_ENV',env['APP_ENV']) not in ('development','test'):raise SystemExit('test only')
 def uid(label):return str(uuid5(NAMESPACE_URL,'sla-local-demo/'+label))
 b=uid('branch')
-sql=['begin;',f"insert into branches values('{b}','Тюмень · Центральное','База',57.1522,65.5272,'Asia/Yekaterinburg',true) on conflict do nothing;"]
+sql=['begin;',f"insert into branches values('{b}','Центральное отделение','База',57.1522,65.5272,'Asia/Yekaterinburg',true) on conflict do nothing;"]
 for title,n in [('Диагностика',30),('Установка оборудования',60),('Техническое обслуживание',45)]:
  sql.append(f"insert into services values('{uid(title)}','{title}',null,{n},true) on conflict do nothing;")
 today=datetime.now(timezone(timedelta(hours=5))).replace(hour=9,minute=0,second=0,microsecond=0)
