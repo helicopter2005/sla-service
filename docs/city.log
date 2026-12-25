@@ -1,0 +1,99 @@
+[citytest]
+booking seconds 31.157090900000185
+Chrome 159.0.8154.113
+cold 3 [601.41, 776.42, 776.42, 776.42] over5 0
+warm 30 [470.96, 623.32, 642.31, 642.31] over5 0
+
+[cityfinal]
+Chrome 159.0.8154.113
+cold 3 [516.47, 566.54, 566.54, 566.54] over5 0
+warm 30 [459.12, 523.23, 526.25, 526.25] over5 0
+
+[verified]
+v1/suggest  400
+v1/geocode  400
+v1/geocode  400
+v1/suggest  200
+v1/suggest  200
+v1/geocode  200
+v1/geocode  200
+v1/geocode  200
+v1/geocode  200
+v1/matrix  200
+v1/route  200
+distance 363.1 363.1
+duration 38.2 38.2
+улица Республики, 12 улица Ленина, 10 363.1 38.2
+v1/route  200
+distance 4488.2 4488.2
+duration 366.6 366.6
+улица Ленина, 10 улица Мельникайте, 100 4488.2 366.6
+v1/route  200
+distance 4798.5 4797.3
+duration 504.4 504.4
+улица Мельникайте, 100 Широтная улица, 100 4798.5 504.4
+v1/route  200
+distance 8840.6 8840.6
+duration 739.2 739.2
+Широтная улица, 100 улица Республики, 12 8840.6 739.2
+v1/catalog  200
+v1/windows  200
+v1/windows  400
+v1/book  400
+v1/matrix  200
+v1/geocode  200
+v1/suggest  200
+v1/matrix  503
+v1/windows  503
+v1/book  503
+v1/windows  200
+OSRM outage and recovery OK
+UI, address reset, keyboard and map OK 390
+UI, address reset, keyboard and map OK 1280
+
+[repcity]
+report UI OK 390
+report UI OK 1280
+
+[recovery]
+v1/matrix  200
+v1/suggest  200
+tyumen osm 1319.7
+v1/matrix  200
+v1/suggest  200
+synthetic fixture 885
+v1/matrix  200
+v1/suggest  200
+tyumen osm 1319.7
+Graph rollback OK
+dispatch_db 15 tables restored OK
+geo_db 2 tables restored OK
+tracking_db 5 tables restored OK
+auth_db 1 tables restored OK
+Recovery rehearsal OK
+
+[ci-check]
+Production local rejected
+
+[ci-resources]
+US7 stock, skill and preparation filters OK
+
+[ci-booking]
+K3 different address and nonzero inter-visit travel OK
+
+[ci-replan]
+In-progress visit pinned, next reassigned, agreed window unchanged OK
+
+[ci-status]
+K4 identity, sequence, version, timestamps, duplicate and consumption OK
+
+[ci-assignment]
+Links closed after reassignment and cancellation OK
+
+[ci-tracking]
+Two consecutive trips, parallel engineer, GPS replay, wrong identity, outage, arrival, revocation and expiry OK
+
+[verify]
+Manifest reproduced
+[main 8100]
+Республики 12 · windows HTTP 200 · 72 окна без брони
