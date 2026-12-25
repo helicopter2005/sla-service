@@ -22,7 +22,7 @@ op(1,1,'windows',query,dict(windows=[t],branch=key))
 op(1,1,'book',dict(**query,key=key,window=t,name='Тест',contact='demo'),dict(order=key,status='confirmed',window=t))
 for action in ('windows','book'):
  item=spec['paths']['/v1/'+action]['post']
- item['description']='Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Тестовые адреса Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
+ item['description']='Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Выберите точную строку из suggest. В тестовом режиме доступны Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
  props=item['requestBody']['content']['application/json']['schema']['properties']
  props['days']=dict(type='integer',minimum=1,maximum=5)
  if action=='book':
@@ -30,6 +30,8 @@ for action in ('windows','book'):
   item['responses']['409']['content']['application/json']['schema']['properties']['windows']=schema([t])
 op(2,2,'route',q,dict(routes=[dict(duration=60,distance=500,legs=[dict(duration=60,distance=500)],geometry=dict(type='LineString',coordinates=[[65.5272,57.1522],[65.53,57.16]]))]))
 op(2,2,'matrix',q,dict(durations=[[0,60],[75,0]],distances=[[0,500],[640,0]]))
+op(3,2,'suggest',dict(query='Фи'),dict(addresses=['Фикстура'],source='fixture'))
+spec['paths']['/v1/suggest']['post']['description']='От двух символов. До 8 вариантов. source равен osm или fixture. В geocode передать выбранную строку без изменений.'
 op(3,2,'geocode',dict(address='Фикстура'),q['points'][1])
 op(4,1,'plan',None,dict(shifts=[dict(shift=key,version=1,status='active',start=t,end=t,branch='Тюмень',depot=[65.53,57.16],orders=[dict(order=key,status='confirmed',address='Фикстура',service='Монтаж',point=[65.53,57.16],window=t,end=t,travelSeconds=60,sequence=1)])]),'engineer')
 op(4,1,'status',dict(**event,order=key,shift=key,version=1,status='en_route'),dict(accepted=True,duplicate=False),'engineer')

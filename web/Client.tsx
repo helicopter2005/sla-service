@@ -23,12 +23,13 @@ import {
 } from "./api";
 const Diagram = lazy(() => import("./Map"));
 type Receipt = { order: string; status: string; window: string };
-const addresses = ["Фикстура", "Фикстура 2", "Фикстура 3"];
+import Address from "./Address";
 export default function Client({ services, branches }: Catalog) {
   const [step, go] = useState(0),
     [service, pick] = useState(services[0]),
     [branch, choose] = useState(""),
-    [address, locate] = useState(addresses[0]);
+    [city, setCity] = useState(false),
+    [address, locate] = useState("");
   const [slots, show] = useState<string[]>([]),
     [selected, select] = useState(""),
     [active, setDay] = useState(""),
@@ -53,6 +54,7 @@ export default function Client({ services, branches }: Catalog) {
     move(1);
   }
   async function submit() {
+    if (!address || busy) return;
     if (step === 1) {
       move(2);
       return;
@@ -169,21 +171,18 @@ export default function Client({ services, branches }: Catalog) {
                     </button>
                   );
                 })}
-                <label>
-                  Адрес выезда
-                  <select
-                    value={address}
-                    onChange={(e) => {
-                      locate(e.target.value);
-                      mark(undefined);
-                    }}
-                  >
-                    {addresses.map((a) => (
-                      <option key={a}>{a}</option>
-                    ))}
-                  </select>
-                </label>
-                <small>Доступны только контрольные адреса Тюмени.</small>
+                <Address
+                  value={address}
+                  choose={(v, fromCity) => {
+                    setCity(fromCity);
+                    locate(v);
+                    mark(undefined);
+                    choose("");
+                    warn("");
+                    select("");
+                    show([]);
+                  }}
+                />
               </>
             ) : step === 1 ? (
               <>
@@ -276,6 +275,7 @@ export default function Client({ services, branches }: Catalog) {
                 className="primary"
                 disabled={
                   busy ||
+                  !address ||
                   (step === 1 && !selected) ||
                   (step === 2 &&
                     (!name.trim() ||
@@ -305,7 +305,9 @@ export default function Client({ services, branches }: Catalog) {
             <MapPin />
             <div>
               <small>Адрес</small>
-              <strong>Тюмень, {address}</strong>
+              <strong>
+                {address ? "Тюмень, " + address : "Ещё не выбран"}
+              </strong>
               <small>
                 {step > 0 && branch
                   ? branches.find((b) => b.id === branch)?.name
@@ -330,7 +332,7 @@ export default function Client({ services, branches }: Catalog) {
           </div>
           {point && (
             <Suspense fallback={null}>
-              <Diagram point={point} />
+              <Diagram point={point} city={city} />
             </Suspense>
           )}
           <p>Время закрепится за вами после подтверждения записи.</p>

@@ -27,7 +27,7 @@
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Тестовые адреса Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
+        "description": "Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Выберите точную строку из suggest. В тестовом режиме доступны Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -215,7 +215,7 @@
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Тестовые адреса Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
+        "description": "Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Выберите точную строку из suggest. В тестовом режиме доступны Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -908,6 +908,182 @@
                     "longitude": 65.53
                   }
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suggest": {
+      "post": {
+        "tags": [
+          "K3"
+        ],
+        "operationId": "suggest",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8102"
+          }
+        ],
+        "x-port": 2,
+        "x-role": "",
+        "security": [],
+        "description": "От двух символов. До 8 вариантов. source равен osm или fixture. В geocode передать выбранную строку без изменений.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "addresses": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "addresses",
+                    "source"
+                  ]
+                },
+                "example": {
+                  "addresses": [
+                    "Фикстура"
+                  ],
+                  "source": "fixture"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              },
+              "example": {
+                "query": "Фи"
               }
             }
           }

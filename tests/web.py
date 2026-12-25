@@ -23,6 +23,8 @@ with sync_playwright() as pw:
   assert not p.get_by_label('Отделение').count()
   p.screenshot(path=f"bin/start{p.viewport_size['width']}.png",full_page=True)
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  p.get_by_role('combobox').fill('Фи')
+  p.get_by_role('option',name='Фикстура',exact=True).click()
   with p.expect_response('**/v1/windows') as response:button(p,'Найти время')
   window=response.value.json()['windows'][0]
   p.locator('.times button').first.click()

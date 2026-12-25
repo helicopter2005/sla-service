@@ -1,0 +1,19 @@
+{
+  "source": "https://download.openstreetmap.fr/extracts/russia/ural_federal_district/tyumen_oblast-latest.osm.pbf",
+  "sha256": "bfc1f2228d2e4635558cf52639c2cd8a587b8ed7a0e4ba7c25eea3d99fd0be72",
+  "clip": "5f6249c9e13da0c167a04e2382d4f5d5d8e31778e2a64ffd4f37c7a2ae8dbc40",
+  "bbox": [
+    65.2,
+    56.98,
+    65.95,
+    57.36
+  ],
+  "osrm": "ghcr.io/project-osrm/osrm-backend:v5.27.1",
+  "profile": "car.lua",
+  "map": "53171fa61b294dcc000bb397c99fc1b11eea5fae57eeee6400a45df0a47c0fb1",
+  "roads": 31039,
+  "houses": 33568,
+  "ambiguous": 710,
+  "index": "f6bc7299b0d6849a8624669eef8973c797dbab81da321b4c04c49e1014b9de1e",
+  "attribution": "© OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright"
+}

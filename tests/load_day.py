@@ -6,6 +6,7 @@ from uuid import uuid4
 import json, os, sys, time, math
 
 assert os.getenv('COMPOSE_PROJECT_NAME','').split('_')[0]=='slaload' and prefix=='87'
+addresses=['улица Республики, 12','улица Ленина, 10','улица Мельникайте, 100','Широтная улица, 100'] if os.getenv('GRAPH')=='tyumen' else ['Фикстура']
 def db(q):
     return sql('dispatch_db',q)
 
@@ -24,7 +25,7 @@ def populate():
         create('shift',branch=branch,engineer=engineer,start=day.isoformat(),end=(day+timedelta(hours=9)).isoformat(),minutes=15,equipment={item:8})
     def book(i):
         window=day+timedelta(hours=1+2*(i//30))
-        body=dict(service=service,days=5,address='Фикстура',window=window.isoformat(),name='Test',contact='000',key=str(uuid4()))
+        body=dict(service=service,days=5,address=addresses[i%len(addresses)],window=window.isoformat(),name='Test',contact='000',key=str(uuid4()))
         return json.loads(call(1,'v1/book',data=body))['order']
     start=time.monotonic()
     with ThreadPoolExecutor(2) as pool:
@@ -61,6 +62,9 @@ def benchmark():
                 group='warm' if n else 'cold'
                 page.goto('http://127.0.0.1:8700/')
                 page.locator('.option').filter(has_text='Load').click()
+                address=addresses[(n+trial)%len(addresses)]
+                page.get_by_role('combobox').fill(address)
+                page.get_by_role('option',name=address,exact=True).click()
                 button=page.get_by_role('button',name='Найти время',exact=True)
                 button.wait_for()
                 start=time.perf_counter()

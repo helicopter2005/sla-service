@@ -2,10 +2,10 @@ package httpapi
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"sla/internal/platform"
 	"sla/microservices/geo/internal/services/geo"
+	"strings"
 )
 
 func Register(mux *http.ServeMux, svc geo.Service) {
@@ -14,6 +14,18 @@ func Register(mux *http.ServeMux, svc geo.Service) {
 	})
 	platform.Handle(mux, "matrix", "", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		route(w, r, "matrix", svc.Mock, fail)
+	})
+	platform.Handle(mux, "suggest", "", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+		var q struct{ Query string }
+		if json.NewDecoder(r.Body).Decode(&q) != nil || len(q.Query) > 256 || len([]rune(strings.TrimSpace(q.Query))) < 2 {
+			fail(400)
+			return
+		}
+		source := "fixture"
+		if svc.City {
+			source = "osm"
+		}
+		json.NewEncoder(w).Encode(map[string]any{"addresses": svc.Suggest(q.Query), "source": source})
 	})
 	platform.Handle(mux, "geocode", "", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var q struct{ Address string }
@@ -26,7 +38,11 @@ func Register(mux *http.ServeMux, svc geo.Service) {
 			fail(400)
 			return
 		}
-		w.Header().Set("X-Mock", "true")
-		fmt.Fprint(w, data)
+		if svc.City {
+			w.Header().Set("X-Source", "osm")
+		} else {
+			w.Header().Set("X-Mock", "true")
+		}
+		json.NewEncoder(w).Encode(data)
 	})
 }

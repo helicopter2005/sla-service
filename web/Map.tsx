@@ -48,7 +48,36 @@ const style: StyleSpecification = {
     },
   ],
 };
-export default function Diagram({ point }: { point: [number, number] }) {
+const cityStyle: StyleSpecification = {
+  version: 8,
+  sources: { roads: { type: "geojson", data: "/roads.json" } },
+  layers: [
+    {
+      id: "land",
+      type: "background",
+      paint: { "background-color": "#daeae4" },
+    },
+    {
+      id: "edge",
+      type: "line",
+      source: "roads",
+      paint: { "line-width": 5, "line-color": "#bfd4cf" },
+    },
+    {
+      id: "street",
+      type: "line",
+      source: "roads",
+      paint: { "line-width": 3, "line-color": "#fff" },
+    },
+  ],
+};
+export default function Diagram({
+  point,
+  city = false,
+}: {
+  point: [number, number];
+  city?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null),
     [failed, fail] = useState(false);
   useEffect(() => {
@@ -56,11 +85,15 @@ export default function Diagram({ point }: { point: [number, number] }) {
     try {
       map = new Map({
         container: ref.current!,
-        style,
-        bounds: [
-          [65.5272, 57.1522],
-          [65.54, 57.16],
-        ],
+        style: city ? cityStyle : style,
+        center: point,
+        zoom: 15,
+        bounds: city
+          ? undefined
+          : [
+              [65.5272, 57.1522],
+              [65.54, 57.16],
+            ],
         fitBoundsOptions: { padding: 42 },
         interactive: false,
         attributionControl: false,
@@ -71,11 +104,19 @@ export default function Diagram({ point }: { point: [number, number] }) {
       fail(true);
     }
     return () => map?.remove();
-  }, [point]);
+  }, [point, city]);
   return (
     <div className="diagram">
       <div ref={ref} />
-      <span>{failed ? "Карта недоступна" : "Схема тестового маршрута"}</span>
+      <span>
+        {failed ? (
+          "Карта недоступна"
+        ) : city ? (
+          <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+        ) : (
+          "Схема тестового маршрута"
+        )}
+      </span>
     </div>
   );
 }

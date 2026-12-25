@@ -1,6 +1,7 @@
 services:
   web:
     build: ./web
+    volumes: ["./graphs/${GRAPH:-a}:/graph:ro"]
     depends_on: [dispatch, geo, auth]
     ports: ["127.0.0.1:${PORT_PREFIX:-81}00:80"]
   db:
@@ -40,7 +41,7 @@ services:
   geo:
     image: postgres:17-alpine
     entrypoint: [/app/geo-service]
-    volumes: ["./bin:/app:ro", "./microservices/geo/migrations:/sql:ro"]
+    volumes: ["./bin:/app:ro", "./microservices/geo/migrations:/sql:ro", "./graphs/${GRAPH:-a}:/graph:ro"]
     depends_on:
       db:
         condition: service_healthy
@@ -48,6 +49,7 @@ services:
         condition: service_started
     ports: ["127.0.0.1:${PORT_PREFIX:-81}02:8080"]
     environment:
+      GRAPH: ${GRAPH:-a}
       DB_PASSWORD: ${GEO_PASSWORD}
       APP_ENV: ${APP_ENV}
       MOCK: ${MOCK:-false}

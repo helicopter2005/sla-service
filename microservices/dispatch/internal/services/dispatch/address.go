@@ -22,7 +22,7 @@ func resolve(ctx context.Context, address string) (models.Point, error) {
 		return point, models.Invalid
 	}
 	var coords struct{ Latitude, Longitude *float64 }
-	if res.StatusCode != 200 || res.Header.Get("X-Mock") != "true" || json.NewDecoder(res.Body).Decode(&coords) != nil || coords.Latitude == nil || coords.Longitude == nil {
+	if res.StatusCode != 200 || (res.Header.Get("X-Mock") != "true" && res.Header.Get("X-Source") != "osm") || json.NewDecoder(res.Body).Decode(&coords) != nil || coords.Latitude == nil || coords.Longitude == nil {
 		return point, unavailable
 	}
 	return models.Point{Latitude: *coords.Latitude, Longitude: *coords.Longitude}, nil
