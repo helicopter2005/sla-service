@@ -167,11 +167,13 @@ func solve(ctx context.Context, groups map[time.Time][]models.Choice) ([]models.
 	return result, nil
 }
 func (s Service) Search(ctx context.Context, q models.Query) ([]models.Choice, error) {
-	if q.Days < 1 || q.Days > 5 || q.Address != "Фикстура" {
+	if q.Days < 1 || q.Days > 5 {
 		return nil, models.Invalid
 	}
-	// Local control point independent of the external geocoder.
-	target := models.Point{Latitude: 57.16, Longitude: 65.53}
+	target, e := resolve(ctx, q.Address)
+	if e != nil {
+		return nil, e
+	}
 	shifts, e := s.Resources.Shifts(ctx, q)
 	if e != nil {
 		return nil, e

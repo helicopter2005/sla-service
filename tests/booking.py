@@ -79,3 +79,14 @@ assert db(f"""select p.shift_id,i.sequence,p.version from plan_items i
 assert db(f"""select string_agg(sequence::text,',' order by planned_start_at) from plan_items i
  join courier_plans p on p.id=i.plan_id where p.shift_id='{shift2}'""")=='1,2'
 print('Two eligible shifts: minimum extra driving, insertion order and version OK')
+# One remaining engineer, new address after the existing visits.
+db(f"update courier_shifts set status='closed' where id='{shift3}'")
+other=dict(q,address='Фикстура 2')
+options=json.loads(call(1,'v1/windows',data=other))['windows']
+assert later not in options and earlier not in options
+choice=next(t for t in options if t>later)
+code,result,_=book(dict(payload,**other,key=str(uuid4()),window=choice))
+assert code==200
+assert db(f"""select i.travel_seconds>0 and a.longitude=65.54 from plan_items i
+ join order_addresses a on a.order_id=i.order_id where i.order_id='{result["order"]}'""")=='t'
+print('K3 different address and nonzero inter-visit travel OK')

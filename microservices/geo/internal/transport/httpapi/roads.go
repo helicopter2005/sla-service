@@ -25,13 +25,28 @@ func route(w http.ResponseWriter, r *http.Request, path string, mock bool, fail 
 	}
 	if mock {
 		w.Header().Set("X-Mock", "true")
-		if len(coords) != 2 {
-			fail(400)
-			return
-		}
 		if path == "matrix" {
-			fmt.Fprint(w, `{"durations":[[0,60],[75,0]],"distances":[[0,500],[640,0]]}`)
+			n := len(coords)
+			times, meters := make([][]int, n), make([][]int, n)
+			for i, a := range coords {
+				times[i] = make([]int, n)
+				meters[i] = make([]int, n)
+				for j, b := range coords {
+					if a < b {
+						times[i][j] = 60
+						meters[i][j] = 500
+					} else if a > b {
+						times[i][j] = 75
+						meters[i][j] = 640
+					}
+				}
+			}
+			json.NewEncoder(w).Encode(map[string]any{"durations": times, "distances": meters})
 		} else {
+			if len(coords) != 2 {
+				fail(400)
+				return
+			}
 			fmt.Fprintf(w, `{"routes":[{"duration":60,"distance":500,"legs":[{"duration":60,"distance":500}],"geometry":{"type":"LineString","coordinates":[[%s],[%s]]}}]}`, coords[0], coords[1])
 		}
 		return
