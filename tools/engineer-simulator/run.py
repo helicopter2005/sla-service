@@ -10,6 +10,9 @@ parser.add_argument('--status',choices=['en_route','arrived','in_progress','comp
 parser.add_argument('--event-id',default=str(uuid4()))
 parser.add_argument('--recorded-at',default=datetime.now(timezone.utc).isoformat())
 parser.add_argument('--gps',action='store_true')
+parser.add_argument('--shift')
+parser.add_argument('--lat',type=float,default=57.16)
+parser.add_argument('--lon',type=float,default=65.53)
 args=parser.parse_args()
 env=dict(l.split('=',1) for l in Path('.env').read_text('utf8').splitlines() if '=' in l)
 token=base64.b64encode(('engineer:'+env['TEST_PASSWORD']).encode()).decode()
@@ -25,4 +28,7 @@ if args.status:
  if not shifts:parser.error('Select an assigned --order')
  shift=shifts[0]
  print(send('01','status',dict(**event,order=args.order,status=args.status,version=shift['version'],shift=shift['shift'])))
-if args.gps:print(send('03','gps',dict(**event,latitude=57.16,longitude=65.53)))
+if args.gps:
+ active=[s for s in plan['shifts'] if s['status']=='active' and (not args.shift or args.shift==s['shift'])]
+ if len(active)!=1:parser.error('Select one active --shift')
+ print(send('03','gps',dict(**event,shift=active[0]['shift'],latitude=args.lat,longitude=args.lon)))

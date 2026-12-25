@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from check import password,prefix
-assert os.environ.get('COMPOSE_PROJECT_NAME')=='slawebtest' and prefix=='84'
-url='http://127.0.0.1:8400'
+assert (os.environ.get('COMPOSE_PROJECT_NAME'),prefix) in [('slawebtest','84'),('slawebtestgps','85'),('slawebtestfinal','86')]
+url=f'http://127.0.0.1:{prefix}00'
 Path('bin').mkdir(exist_ok=True)
 with sync_playwright() as pw:
  browser=pw.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-swiftshader'])
@@ -20,6 +20,7 @@ with sync_playwright() as pw:
  def enter(p):
   p.goto(url)
   p.locator('.option').first.wait_for()
+  assert not p.get_by_label('Отделение').count()
   p.screenshot(path=f"bin/start{p.viewport_size['width']}.png",full_page=True)
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
   with p.expect_response('**/v1/windows') as response:button(p,'Найти время')
@@ -49,6 +50,19 @@ with sync_playwright() as pw:
  desk.get_by_label('Дата смены').fill(date)
  job=desk.locator('.job').filter(has_text=order)
  job.wait_for()
+ admin=page(1280)
+ admin.goto(url+'/admin')
+ admin.get_by_label('Пароль').fill(password)
+ button(admin,'Войти')
+ admin.get_by_label('Дата смены').fill(date)
+ entry=admin.locator('.job').filter(has_text=order[:8])
+ button(entry,'Назначить')
+ expect(entry).to_contain_text('Закреплено')
+ button(entry,'Снять закрепление')
+ expect(entry).not_to_contain_text('Закреплено')
+ button(admin,'Услуги')
+ expect(admin.locator('.resource')).to_have_count(3)
+ print('Administrator login, assignment, unpin and services OK')
  desk.screenshot(path='bin/desk.png',full_page=True)
  button(desk,'Оптимизировать')
  desk.get_by_text('План рассчитан.',exact=False).wait_for()
@@ -76,11 +90,29 @@ with sync_playwright() as pw:
   new=api('book',dict(q,window=slot,key=str(uuid.uuid4()),name='Demo',contact='000'))
   plan=next(s for s in api('plan',{},'engineer')['shifts'] if s['shift']==sid)
   assert any(j['order']==new['order'] for j in plan['orders'])
-  for state in ['en_route','arrived']:
-   api('status',dict(eventId=str(uuid.uuid4()),shift=sid,order=new['order'],status=state,version=plan['version'],recordedAt=datetime.now(timezone.utc).isoformat()),'engineer')
   dt=datetime.fromisoformat(plan['start']).astimezone(timezone(timedelta(hours=5))).date().isoformat()
   if dt==date:button(desk,'Обновить')
   else:desk.get_by_label('Дата смены').fill(dt)
+  card=desk.locator('.job').filter(has_text=new['order'])
+  card.locator('summary').click()
+  button(card,'Новая ссылка')
+  link=card.get_by_label('Ссылка на поездку').input_value()
+  public=page(390)
+  public.goto(link)
+  public.get_by_text('Инженер ещё не выехал').wait_for()
+  for state in ['en_route','arrived']:
+   if state=='arrived':
+    call(3,'v1/gps','engineer',200,dict(shift=sid,eventId=str(uuid.uuid4()),recordedAt=datetime.now(timezone.utc).isoformat(),latitude=57.16,longitude=65.53))
+    button(public,'Обновить')
+    public.get_by_text('Инженер в пути').wait_for()
+    public.get_by_text('57.16000, 65.53000').wait_for()
+   api('status',dict(eventId=str(uuid.uuid4()),shift=sid,order=new['order'],status=state,version=plan['version'],recordedAt=datetime.now(timezone.utc).isoformat()),'engineer')
+  button(desk,'Обновить')
+  button(public,'Обновить')
+  public.get_by_text('Доступ к поездке закрыт').wait_for()
+  assert not public.locator('.maplibregl-marker').count()
+  assert '57.16000' not in public.locator('body').inner_text()
+  print('Private tracking pending, live, marker cleared on arrival OK')
   arrived=desk.locator('.job').filter(has_text=new['order'])
   expect(arrived).to_contain_text('Прибыл в')
   expect(arrived).to_contain_text('На месте')

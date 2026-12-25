@@ -14,13 +14,19 @@ v1/windows  200
 v1/windows  200
 v1/book  200
 v1/admin-schedule admin 200
+v1/tracking-link dispatcher 200
 v1/assign admin 409
 v1/assign dispatcher 403
 v1/admin-schedule admin 200
 v1/assign admin 200
+v1/position  410
 v1/assign admin 409
 v1/optimize dispatcher 200
 v1/admin-schedule admin 200
 v1/release admin 200
 v1/admin-schedule admin 200
 Address selection, override rejection, skill, role, stale plan, pin and release OK
+v1/tracking-link dispatcher 200
+v1/cancel dispatcher 200
+v1/position  410
+Links closed after reassignment and cancellation OK

@@ -1576,7 +1576,7 @@
             "employee": []
           }
         ],
-        "description": "Права engineer. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Tracking. Инженер. UUID смены из Dispatch, координаты в градусах, recordedAt RFC3339. Повтор с неизменным eventId.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -1692,14 +1692,19 @@
                   "properties": {
                     "accepted": {
                       "type": "boolean"
+                    },
+                    "duplicate": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
-                    "accepted"
+                    "accepted",
+                    "duplicate"
                   ]
                 },
                 "example": {
-                  "accepted": true
+                  "accepted": true,
+                  "duplicate": false
                 }
               }
             }
@@ -1723,41 +1728,50 @@
                   },
                   "longitude": {
                     "type": "number"
+                  },
+                  "shift": {
+                    "type": "string"
                   }
                 },
                 "required": [
                   "eventId",
                   "recordedAt",
                   "latitude",
-                  "longitude"
+                  "longitude",
+                  "shift"
                 ]
               },
               "example": {
                 "eventId": "00000000-0000-4000-8000-000000000001",
                 "recordedAt": "2027-01-11T09:00:00+05:00",
                 "latitude": 57.1522,
-                "longitude": 65.5272
+                "longitude": 65.5272,
+                "shift": "10000000-0000-4000-8000-000000000001"
               }
             }
           }
         }
       }
     },
-    "/v1/position": {
+    "/v1/tracking-link": {
       "post": {
         "tags": [
           "K6"
         ],
-        "operationId": "position",
+        "operationId": "tracking-link",
         "servers": [
           {
             "url": "http://127.0.0.1:8103"
           }
         ],
         "x-port": 3,
-        "x-role": "",
-        "security": [],
-        "description": "Права публичный вызов. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Tracking. Диспетчер. Новая ссылка отзывает предыдущую. UUID заявки из Dispatch.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -1863,6 +1877,394 @@
                 }
               }
             }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ]
+                },
+                "example": {
+                  "token": "example"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order"
+                ]
+              },
+              "example": {
+                "order": "10000000-0000-4000-8000-000000000001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/revoke": {
+      "post": {
+        "tags": [
+          "K6"
+        ],
+        "operationId": "revoke",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8103"
+          }
+        ],
+        "x-port": 3,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Tracking. Диспетчер. Повторный отзыв допустим.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "revoked"
+                  ]
+                },
+                "example": {
+                  "revoked": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order"
+                ]
+              },
+              "example": {
+                "order": "10000000-0000-4000-8000-000000000001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/position": {
+      "post": {
+        "tags": [
+          "K6"
+        ],
+        "operationId": "position",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8103"
+          }
+        ],
+        "x-port": 3,
+        "x-role": "",
+        "security": [],
+        "description": "Tracking. Токен в теле POST. pending или stale без координат. live до ttlMs. Повтор раз в минуту. 410 прекратить опрос.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "type": "object",
+                      "properties": {
+                        "latitude": {
+                          "type": "number"
+                        },
+                        "longitude": {
+                          "type": "number"
+                        },
+                        "recordedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "latitude",
+                        "longitude",
+                        "recordedAt"
+                      ]
+                    },
+                    "ttlMs": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                },
+                "example": {
+                  "state": "live",
+                  "position": {
+                    "latitude": 57.1522,
+                    "longitude": 65.5272,
+                    "recordedAt": "2027-01-11T09:00:00+05:00"
+                  },
+                  "ttlMs": 60000
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Доступ закрыт"
           }
         },
         "requestBody": {

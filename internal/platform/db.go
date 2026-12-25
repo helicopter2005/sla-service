@@ -21,6 +21,9 @@ func Open(name string) *sql.DB {
 	if name == "dispatch" {
 		steps = append(steps, "002", "003", "004", "005", "006")
 	}
+	if name == "tracking" {
+		steps = append(steps, "002")
+	}
 	start := 0
 	if version != "" && version != "standard public schema" {
 		for i, v := range steps {

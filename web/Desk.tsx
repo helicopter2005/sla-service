@@ -27,6 +27,7 @@ type Result = {
   moved: number;
   status: string;
 };
+import Links from "./Links";
 type Action = { kind: "delay" | "cancel"; job?: Job; shift: Route };
 const now = () => new Date().toISOString();
 export default function Desk({ branches }: Catalog) {
@@ -318,6 +319,9 @@ export default function Desk({ branches }: Catalog) {
                         Номер заявки <ChevronDown />
                       </summary>
                       {j.ID}
+                      {["confirmed", "en_route"].includes(j.Status) && (
+                        <Links order={j.ID} auth={auth} />
+                      )}
                     </details>
                   </div>
                 ))}

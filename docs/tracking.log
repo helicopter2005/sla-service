@@ -1,0 +1,51 @@
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/issue admin 200
+v1/windows  200
+v1/book  200
+v1/book  200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/issue admin 200
+v1/windows  200
+v1/book  200
+v1/book  200
+v1/tracking-link dispatcher 200
+v1/tracking-link dispatcher 200
+v1/tracking-link dispatcher 200
+v1/position  200
+v1/position  410
+v1/gps engineer 200
+v1/status engineer 200
+v1/position  200
+v1/gps engineer 200
+v1/gps engineer 200
+v1/gps engineer 409
+v1/gps demofdf89f33 403
+v1/gps engineer 200
+v1/status demofdf89f33 200
+v1/gps demofdf89f33 200
+v1/position  200
+v1/position  200
+v1/position  200
+v1/position  503
+v1/status engineer 200
+v1/position  410
+v1/status engineer 200
+v1/status engineer 200
+v1/status engineer 200
+v1/position  200
+v1/gps engineer 200
+v1/position  200
+v1/revoke dispatcher 200
+v1/position  410
+v1/tracking-link dispatcher 200
+v1/position  410
+v1/position  410
+Two consecutive trips, parallel engineer, GPS replay, wrong identity, outage, arrival, revocation and expiry OK

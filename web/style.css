@@ -559,9 +559,77 @@ summary svg {
     font-size: 14px;
   }
 }
-.resource{padding:14px 0;border-top:1px solid var(--line)}
-.resource strong{margin-right:auto}
-.editor{width:min(500px,100%);max-height:92vh;overflow:auto}
-.editor input[type=checkbox]{width:auto;margin-right:8px}
-nav a.staff{font-size:14px;font-weight:600}
-@media(max-width:600px){nav a.staff,.swap{font-size:12px}.swap svg{display:none}.swap{margin-right:5px}.brand{font-size:16px}}
+.resource {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.resource strong {
+  margin-right: auto;
+}
+.editor {
+  width: min(500px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+}
+.editor input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+nav a.staff {
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  nav a.staff,
+  .swap {
+    font-size: 12px;
+  }
+  .swap svg {
+    display: none;
+  }
+  .swap {
+    margin-right: 5px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+}
+.links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.links input,
+.links small {
+  width: 100%;
+}
+.live-map {
+  height: 260px;
+  border-radius: 16px;
+  margin: 18px 0;
+}
+.success .refresh {
+  margin: 18px auto 0;
+}
+.success .refresh svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 480px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 12px;
+  }
+  .brand {
+    min-width: 40%;
+  }
+  nav a.staff {
+    margin-left: auto;
+  }
+  .city {
+    display: none;
+  }
+}

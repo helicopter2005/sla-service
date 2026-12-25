@@ -34,6 +34,7 @@ services:
     ports: ["127.0.0.1:${PORT_PREFIX:-81}01:8080"]
     environment:
       DB_PASSWORD: ${DISPATCH_PASSWORD}
+      TRIP_SECRET: ${TRIP_SECRET:?Run tests/env.py or add TRIP_SECRET}
       APP_ENV: ${APP_ENV}
       MOCK: ${MOCK:-false}
   geo:
@@ -63,6 +64,7 @@ services:
     ports: ["127.0.0.1:${PORT_PREFIX:-81}03:8080"]
     environment:
       DB_PASSWORD: ${TRACKING_PASSWORD}
+      TRIP_SECRET: ${TRIP_SECRET:?Run tests/env.py or add TRIP_SECRET}
       APP_ENV: ${APP_ENV}
       MOCK: ${MOCK:-false}
   auth:

@@ -2,7 +2,7 @@ export type Branch = { id: string; name: string; timezone: string };
 export type Service = { id: string; name: string; minutes: number };
 export type Catalog = { branches: Branch[]; services: Service[] };
 export type Job = {
- Manual:boolean;
+  Manual: boolean;
   ID: string;
   Service: string;
   Address: string;

@@ -3,11 +3,13 @@ package dispatch
 import (
 	"context"
 	"encoding/json"
+	"sla/internal/trip"
 	"sla/microservices/dispatch/internal/models"
 	"time"
 )
 
 type Resources interface {
+	Trip(context.Context, trip.Query) (trip.State, error)
 	Nearest(context.Context, models.Point, string) (string, error)
 	Plan(context.Context, string) (json.RawMessage, error)
 	Transition(context.Context, string, models.Event) (bool, error)

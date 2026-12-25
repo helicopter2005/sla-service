@@ -10,7 +10,7 @@ v1/login admin 200
 v1/login dispatcher 200
 v1/login engineer 200
 v1/plan dispatcher 403
-v1/position  503
+v1/position  410
 v1/login engineer 401
 v1/route  400
 v1/windows  200
@@ -20,8 +20,10 @@ v1/matrix  200
 v1/geocode  200
 v1/plan engineer 200
 v1/status engineer 403
-v1/gps engineer 200
-v1/position  503
+v1/gps dispatcher 403
+v1/tracking-link engineer 403
+v1/revoke engineer 403
+v1/position  410
 v1/login engineer 200
 v1/candidates dispatcher 200
 v1/issue engineer 403
@@ -33,4 +35,7 @@ v1/schedule engineer 403
 v1/optimize engineer 403
 v1/cancel engineer 403
 v1/delay engineer 403
+v1/admin-schedule engineer 403
+v1/assign engineer 403
+v1/release engineer 403
 Production local rejected

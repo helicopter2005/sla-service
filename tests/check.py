@@ -31,7 +31,7 @@ if __name__=='__main__':
  
  for role in ('admin','dispatcher','engineer'):assert json.loads(call(4,'v1/login',role))['Role']==role
  call(1,'v1/plan','dispatcher',403)
- call(3,'v1/position',expected=503)
+ call(3,'v1/position',expected=410)
  sql('auth_db',"update users set is_active=false where login='engineer'")
  try:call(4,'v1/login','engineer',401)
  finally:sql('auth_db',"update users set is_active=true where login='engineer'")
@@ -40,6 +40,12 @@ if __name__=='__main__':
   spec=op['post']
   assert spec['operationId'] and '503' in spec['responses']
   example=spec.get('requestBody',{}).get('content',{}).get('application/json',{}).get('example')
+  if path.endswith('/position'):
+   call(3,'v1/position',expected=410,data=example)
+   continue
+  if path.endswith(('/gps','/tracking-link','/revoke')):
+   call(3,path[1:],'dispatcher' if path.endswith('/gps') else 'engineer',403,example)
+   continue
   if path.endswith('/status'):
    call(1,'v1/status','engineer',403,example)
    continue

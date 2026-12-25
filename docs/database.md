@@ -43,3 +43,7 @@ tracking_db|processed_events|- `PK NN event_id : UUID`<br>- `NN processed_at : T
 ## ИСР 3.3–3.5 • ADR 005
 
 [Поля идентичности и истории](../microservices/dispatch/migrations/005.sql) добавлены в существующие таблицы. Историческое received_at оставлено неизвестным. Проверка — [статусы K4](status.md).
+
+## ИСР 3.5, 4.1 и 4.4 • назначение и GPS
+
+[Dispatch 006](../microservices/dispatch/migrations/006.sql) хранит признак ручного закрепления и UUID текущего назначения. [Tracking 002](../microservices/tracking/migrations/002.sql) связывает токен и сессию с этим UUID. Отпечаток processed_events различает повтор и подмену содержимого. История координат получила генератор идентификаторов и индекс для чтения последней точки смены. Межбазовых FK нет. Число таблиц не изменилось.

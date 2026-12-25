@@ -13,6 +13,7 @@ func Register(mux *http.ServeMux, svc dispatch.Service) {
 	catalog(mux, svc)
 	booking(mux, svc)
 	planning(mux, svc)
+	trips(mux, svc)
 	platform.Handle(mux, "plan", "engineer", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		out, e := svc.Resources.Plan(r.Context(), platform.Employee(r.Context()).ID)
 		if e != nil {

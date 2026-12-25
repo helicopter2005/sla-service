@@ -66,7 +66,12 @@ export default function Client({ services, branches }: Catalog) {
           { address },
         );
         mark([p.longitude, p.latitude]);
-        const reply=await post<{windows:string[],branch:string}>("windows",query);choose(reply.branch);list(reply.windows);
+        const reply = await post<{ windows: string[]; branch: string }>(
+          "windows",
+          query,
+        );
+        choose(reply.branch);
+        list(reply.windows);
       } else {
         const body = {
           ...query,
@@ -186,7 +191,8 @@ export default function Client({ services, branches }: Catalog) {
                 <p>Ближайшие пять дней · время Тюмени</p>
                 {!days.length ? (
                   <p role="status">
-                    На ближайшие дни нет свободных окон. Измените услугу или адрес.
+                    На ближайшие дни нет свободных окон. Измените услугу или
+                    адрес.
                   </p>
                 ) : (
                   <>
@@ -299,7 +305,12 @@ export default function Client({ services, branches }: Catalog) {
             <MapPin />
             <div>
               <small>Адрес</small>
-              <strong>Тюмень, {address}</strong><small>{step>0&&branch?branches.find(b=>b.id===branch)?.name:"Отделение определим по адресу"}</small>
+              <strong>Тюмень, {address}</strong>
+              <small>
+                {step > 0 && branch
+                  ? branches.find((b) => b.id === branch)?.name
+                  : "Отделение определим по адресу"}
+              </small>
             </div>
           </div>
           <div>

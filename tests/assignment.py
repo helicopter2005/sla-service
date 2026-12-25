@@ -26,13 +26,19 @@ order=api('book',dict(q,window=w['windows'][1],key=str(uuid4()),name='Demo',cont
 day=dict(branch=a,day=date.date().isoformat())
 def current():
  return next(r for r in api('admin-schedule',day)['routes'] if r['Jobs'])
+def grant():
+ return json.loads(call(3,'v1/tracking-link','dispatcher',200,dict(order=order)))['token']
+def gone(token):
+ assert set(json.loads(call(3,'v1/position','',410,dict(token=token))))=={'error'}
 src=current()
+old=grant()
 target=other if src['ID']==x else x
 req=dict(day,order=order,version=src['Version'],**{'from':src['ID']})
 api('assign',dict(req,shift=bad),expected=409)
 api('assign',dict(req,shift=target),'dispatcher',403)
 assert current()==src
 api('assign',dict(req,shift=target))
+gone(old)
 api('assign',dict(req,shift=x),expected=409)
 api('optimize',day,'dispatcher')
 moved=current()
@@ -40,3 +46,8 @@ assert moved['ID']==target and moved['Jobs'][0]['Manual']
 api('release',dict(day,order=order,version=moved['Version'],**{'from':target}))
 assert not current()['Jobs'][0]['Manual']
 print('Address selection, override rejection, skill, role, stale plan, pin and release OK')
+
+current_link=grant()
+api('cancel',dict(day,order=order),'dispatcher')
+gone(current_link)
+print('Links closed after reassignment and cancellation OK')

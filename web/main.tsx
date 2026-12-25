@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { Route, ArrowUpRight, MapPin } from "lucide-react";
 import { post, Catalog } from "./api";
 import Client from "./Client";
+import { lazy, Suspense } from "react";
+const Tracking = lazy(() => import("./Tracking"));
 import Admin from "./Admin";
 import Desk from "./Desk";
 import "./style.css";
 
-const admin=location.pathname==="/admin";
+const admin = location.pathname === "/admin";
 const desk = location.pathname === "/dispatcher";
 function App() {
   const [catalog, set] = useState<Catalog>(),
@@ -34,10 +36,15 @@ function App() {
           <a className="swap" href={desk ? "/" : "/dispatcher"}>
             {desk ? "Запись на выезд" : "Диспетчер"} <ArrowUpRight />
           </a>
-        <a className="staff" href={admin?"/":"/admin"}>{admin?"Запись":"Администратор"}</a></nav>
+          <a className="staff" href={admin ? "/" : "/admin"}>
+            {admin ? "Запись" : "Администратор"}
+          </a>
+        </nav>
       </header>
       <main>
-        {admin?<Admin/>:failure ? (
+        {admin ? (
+          <Admin />
+        ) : failure ? (
           <p role="alert">
             Не удалось загрузить справочники. <a href="">Повторить</a>
           </p>
@@ -54,4 +61,12 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  location.pathname === "/track" ? (
+    <Suspense fallback={null}>
+      <Tracking />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

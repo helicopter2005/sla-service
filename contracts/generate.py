@@ -33,8 +33,17 @@ op(2,2,'matrix',q,dict(durations=[[0,60],[75,0]],distances=[[0,500],[640,0]]))
 op(3,2,'geocode',dict(address='Фикстура'),q['points'][1])
 op(4,1,'plan',None,dict(shifts=[dict(shift=key,version=1,status='active',start=t,end=t,branch='Тюмень',depot=[65.53,57.16],orders=[dict(order=key,status='confirmed',address='Фикстура',service='Монтаж',point=[65.53,57.16],window=t,end=t,travelSeconds=60,sequence=1)])]),'engineer')
 op(4,1,'status',dict(**event,order=key,shift=key,version=1,status='en_route'),dict(accepted=True,duplicate=False),'engineer')
-op(5,3,'gps',dict(**event,**p),dict(accepted=True),'engineer')
-op(6,3,'position',dict(token='invalid'),None)
+op(5,3,'gps',dict(**event,**p,shift=key),dict(accepted=True,duplicate=False),'engineer')
+op(6,3,'tracking-link',dict(order=key),dict(token='example'),'dispatcher')
+op(6,3,'revoke',dict(order=key),dict(revoked=True),'dispatcher')
+op(6,3,'position',dict(token='invalid'),dict(state='live',position=dict(**p,recordedAt=t),ttlMs=60000))
+for route in ('tracking-link','revoke','position','gps'):
+ api=spec['paths']['/v1/'+route]['post']
+ api['description']='Tracking. '+{'tracking-link':'Диспетчер. Новая ссылка отзывает предыдущую. UUID заявки из Dispatch.','revoke':'Диспетчер. Повторный отзыв допустим.','position':'Токен в теле POST. pending или stale без координат. live до ttlMs. Повтор раз в минуту. 410 прекратить опрос.','gps':'Инженер. UUID смены из Dispatch, координаты в градусах, recordedAt RFC3339. Повтор с неизменным eventId.'}[route]
+api=spec['paths']['/v1/position']['post']
+api['responses']['410']={'description':'Доступ закрыт'}
+api['responses']['200']['content']['application/json']['schema']['required']=['state']
+
 op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
 uid='10000000-0000-4000-8000-000000000001'
 op(1,1,'candidates',dict(branch=uid,service=uid,at=t),dict(candidates=[dict(shift=uid,engineer=uid,version=0,minutes=30)]),'dispatcher')

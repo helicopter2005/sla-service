@@ -1,76 +1,572 @@
-import {useEffect,useState} from "react"
-import {LogOut,RefreshCw,Plus,Lock} from "lucide-react"
-import {clock,day,labels,post,Problem,type Route,type Catalog} from "./api"
-type Row={id:string,name:string,branch?:string,minutes?:number,is_consumable?:boolean,courier_id?:string,branch_id?:string,start_at?:string,end_at?:string,preparation_minutes?:number,status?:string}
-type Stock={shift_id:string,equipment_id:string,planned_quantity:number,reserved_quantity:number,issued_quantity:number,used_quantity:number}
-type Data=Catalog&{resources:{skills:Row[],equipment:Row[],engineers:Row[],shifts:Row[],stock:Stock[]}}
-const kinds={branch:'Отделения',service:'Услуги',engineer:'Инженеры',skill:'Навыки',equipment:'Оборудование',shift:'Смены'}
-type Kind=keyof typeof kinds
-const local=(t:string)=>day(t)+'T'+clock(t)
-export default function Admin(){
- const [pwd,password]=useState(''),[auth,signin]=useState(''),[data,set]=useState<Data>(),[branch,choose]=useState(''),[date,setDate]=useState(day(new Date().toISOString()))
- const [routes,plan]=useState<Route[]>([]),[tab,show]=useState<Kind|'plan'>('plan'),[draft,edit]=useState<Partial<Row>>(),[issue,give]=useState(false)
- const [busy,wait]=useState(false),[error,warn]=useState(''),[note,say]=useState('')
- const q={branch,day:date}
- async function run(fn:()=>Promise<void>){wait(true);warn('');say('');try{await fn()}catch(e){if(e instanceof Problem&&e.status===401)signin('');warn(e instanceof Problem&&e.status===409&&e.message.startsWith('План изменился')?'Конфликт данных. Обновите список и проверьте смену, резерв и назначения.':(e as Error).message)}finally{wait(false)}}
- async function load(key=auth){
- const d=await post<Data>('resources',{},key);set(d)
- const id=branch||d.branches[0]?.id||'';choose(id)
- if(id&&date)plan((await post<{routes:Route[]}>('admin-schedule',{branch:id,day:date},key)).routes)
- else plan([])
- }
- useEffect(()=>{if(auth){plan([]);run(()=>load())}},[branch,date])
- async function change(path:string,body:unknown){await run(async()=>{await post(path,body,auth);edit(undefined);await load();say('Изменения сохранены')})}
- if(!auth||!data)return <form className="card login" onSubmit={e=>{e.preventDefault();run(async()=>{const key=btoa('admin:'+pwd);await load(key);signin(key);password('')})}}><div className="eyebrow">Управление ресурсами</div><h1>Администратор</h1><label>Логин<input readOnly value="admin" autoComplete="username"/></label><label>Пароль<input required type="password" autoComplete="current-password" value={pwd} onChange={e=>password(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">Войти</button></form>
- const r=data.resources
- const lists:Record<Kind,Row[]>={branch:data.branches,service:data.services,engineer:r.engineers||[],equipment:r.equipment||[],skill:r.skills||[],shift:r.shifts||[]}
- const who=(id?:string)=>lists.engineer.find(x=>x.id===id)?.name||'Инженер'
- const stock=(r.stock||[]).filter(x=>x.shift_id===draft?.id)
- function save(f:HTMLFormElement){
- const form=new FormData(f),values:Record<string,unknown>={},equipment:Record<string,number>={}
- for(const [k,v] of form.entries()){
- if(!v||k==='skills')continue
- if(k.startsWith('qty-')){if(issue||Number(v)>0)equipment[k.slice(4)]=Number(v);continue}
- values[k]=['latitude','longitude','minutes'].includes(k)?Number(v):['start','end'].includes(k)?v+':00+05:00':v
- }
- if(issue)return change('issue',{shift:draft?.id,quantities:equipment})
- if(tab==='equipment')values.consumable=form.has('consumable')
- if(draft?.id)return change('edit',{kind:tab,id:draft.id,changes:values})
- return change('create',{...values,kind:tab,skills:form.getAll('skills'),equipment,...(['engineer','shift'].includes(tab)?{branch}:{})})
- }
- return <div className="desk"><div className="bar"><div><div className="eyebrow">Администратор</div><h1>Ресурсы и назначения</h1></div><button onClick={()=>location.reload()}><LogOut/>Выйти</button></div>
- <fieldset disabled={busy}>
- <div className="toolbar"><select value={branch} aria-label="Отделение" onChange={e=>choose(e.target.value)}>{data.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
- <input type="date" aria-label="Дата смены" value={date} onChange={e=>setDate(e.target.value)}/>
- <button onClick={()=>run(()=>load())}><RefreshCw/>Обновить</button></div>
- <div className="tabs">{(['plan',...Object.keys(kinds)] as (Kind|'plan')[]).map(t=><button key={t} className={tab===t?'chosen':''} onClick={()=>{show(t);warn('');say('')}}>{t==='plan'?'Назначения':kinds[t]}</button>)}</div>
- {error&&!draft&&<p role="alert">{error}</p>}{note&&<p role="status" className="notice">{note}</p>}
- {tab==='plan'?<>
- <p>Выберите смену для будущего визита. Закреплённые назначения сохраняются при оптимизации.</p>
- {!routes.length&&<p>На эту дату нет смен.</p>}
- {routes.map(s=><section className="card shift" key={s.ID}><div className="bar"><h2>{s.Name}</h2><small>{clock(s.Ready)} – {clock(s.End)} · Версия {s.Version}</small></div>
- {!s.Jobs.length&&<small>Свободная смена</small>}
- {s.Jobs.map(j=><form key={j.ID} className="job" onSubmit={e=>{e.preventDefault();change('assign',{...q,order:j.ID,from:s.ID,version:s.Version,shift:new FormData(e.currentTarget).get('shift')})}}>
- <strong>{clock(j.Start)} · {j.Service}<small>{j.Address} · № {j.ID.slice(0,8)}</small></strong><span>{labels[j.Status]}{j.Manual&&<small><Lock/> Закреплено</small>}</span>
- {j.Status==='confirmed'&&Date.parse(j.Start)>Date.now()&&<><select name="shift" aria-label="Назначить смену" defaultValue={s.ID}>{routes.map(x=><option key={x.ID} value={x.ID}>{x.Name} · {clock(x.Ready)} – {clock(x.End)}</option>)}</select><button className="primary">Назначить</button>
- {j.Manual&&<button type="button" onClick={()=>change('release',{...q,order:j.ID,from:s.ID,version:s.Version})}>Снять закрепление</button>}</>}</form>)}</section>)}</>:<section className="card shift"><div className="bar"><h2>{kinds[tab]}</h2><button className="primary" onClick={()=>{warn('');give(false);edit({})}}><Plus/>Добавить</button></div>
- {lists[tab].filter(x=>tab==='shift'?x.branch_id===branch&&x.start_at&&day(x.start_at)===date:tab!=='engineer'||x.branch===branch).map(x=><div className="bar resource" key={x.id}><strong>{tab==='shift'?who(x.courier_id)+' · '+clock(x.start_at!)+' – '+clock(x.end_at!):x.name}{x.minutes?' · '+x.minutes+' мин':''}</strong>
- {tab==='shift'&&x.status==='planned'&&<button onClick={()=>{warn('');give(true);edit(x)}}>Выдать комплект</button>}
- <button onClick={()=>{warn('');give(false);edit(x)}}>Изменить</button></div>)}</section>}
- </fieldset>
- {draft&&tab!=='plan'&&<div className="overlay"><form className="card editor" role="dialog" onSubmit={e=>{e.preventDefault();save(e.currentTarget)}}><h2>{issue?'Выдача комплекта':kinds[tab]}</h2>
- {issue?<><p>Выдача запускает смену. Проверьте количество и резерв.</p>{stock.map(x=><label key={x.equipment_id}>{lists.equipment.find(e=>e.id===x.equipment_id)?.name} · резерв {x.reserved_quantity}<input type="number" min={x.reserved_quantity} max={x.planned_quantity} required name={'qty-'+x.equipment_id} defaultValue={x.planned_quantity}/></label>)}</>:<>
- {tab!=='shift'&&<label>Название или имя<input name="name" required defaultValue={draft.name}/></label>}
- {tab==='branch'&&<><label>Адрес<input name="address" required={!draft.id}/></label><label>Широта<input type="number" step="any" name="latitude" required={!draft.id}/></label><label>Долгота<input type="number" step="any" name="longitude" required={!draft.id}/></label></>}
- {tab==='equipment'&&<label><input type="checkbox" name="consumable" defaultChecked={draft.is_consumable}/> Расходный материал</label>}
- {tab==='engineer'&&!draft.id&&<label>UUID сотрудника Auth (необязательно)<input name="employee"/></label>}
- {tab==='shift'&&<>{!draft.id&&<label>Инженер<select required name="engineer">{lists.engineer.filter(x=>x.branch===branch).map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
- <label>Начало<input required type="datetime-local" name="start" defaultValue={draft.start_at?local(draft.start_at):date+'T09:00'}/></label>
- <label>Конец<input required type="datetime-local" name="end" defaultValue={draft.end_at?local(draft.end_at):date+'T18:00'}/></label></>}
- {(tab==='shift'||tab==='service')&&<label>{tab==='shift'?'Подготовка':'Длительность'}, мин<input required type="number" name="minutes" min={tab==='shift'?0:1} defaultValue={draft.minutes??draft.preparation_minutes??30}/></label>}
- {!draft.id&&(tab==='service'||tab==='engineer')&&lists.skill.map(x=><label key={x.id}><input type="checkbox" name="skills" value={x.id}/>{x.name}</label>)}
- {!draft.id&&(tab==='service'||tab==='shift')&&lists.equipment.map(x=><label key={x.id}>{x.name}, шт.<input name={'qty-'+x.id} type="number" min={0} defaultValue={0}/></label>)}</>}
- {error&&<p role="alert">{error}</p>}
- <div className="actions"><button type="button" disabled={busy} onClick={()=>{edit(undefined);warn('')}}>Назад</button><button className="primary" disabled={busy}>{issue?'Выдать':'Сохранить'}</button></div></form></div>}
- </div>
+import { useEffect, useState } from "react";
+import { LogOut, RefreshCw, Plus, Lock } from "lucide-react";
+import {
+  clock,
+  day,
+  labels,
+  post,
+  Problem,
+  type Route,
+  type Catalog,
+} from "./api";
+type Row = {
+  id: string;
+  name: string;
+  branch?: string;
+  minutes?: number;
+  is_consumable?: boolean;
+  courier_id?: string;
+  branch_id?: string;
+  start_at?: string;
+  end_at?: string;
+  preparation_minutes?: number;
+  status?: string;
+};
+type Stock = {
+  shift_id: string;
+  equipment_id: string;
+  planned_quantity: number;
+  reserved_quantity: number;
+  issued_quantity: number;
+  used_quantity: number;
+};
+type Data = Catalog & {
+  resources: {
+    skills: Row[];
+    equipment: Row[];
+    engineers: Row[];
+    shifts: Row[];
+    stock: Stock[];
+  };
+};
+const kinds = {
+  branch: "Отделения",
+  service: "Услуги",
+  engineer: "Инженеры",
+  skill: "Навыки",
+  equipment: "Оборудование",
+  shift: "Смены",
+};
+type Kind = keyof typeof kinds;
+const local = (t: string) => day(t) + "T" + clock(t);
+export default function Admin() {
+  const [pwd, password] = useState(""),
+    [auth, signin] = useState(""),
+    [data, set] = useState<Data>(),
+    [branch, choose] = useState(""),
+    [date, setDate] = useState(day(new Date().toISOString()));
+  const [routes, plan] = useState<Route[]>([]),
+    [tab, show] = useState<Kind | "plan">("plan"),
+    [draft, edit] = useState<Partial<Row>>(),
+    [issue, give] = useState(false);
+  const [busy, wait] = useState(false),
+    [error, warn] = useState(""),
+    [note, say] = useState("");
+  const q = { branch, day: date };
+  async function run(fn: () => Promise<void>) {
+    wait(true);
+    warn("");
+    say("");
+    try {
+      await fn();
+    } catch (e) {
+      if (e instanceof Problem && e.status === 401) signin("");
+      warn(
+        e instanceof Problem &&
+          e.status === 409 &&
+          e.message.startsWith("План изменился")
+          ? "Конфликт данных. Обновите список и проверьте смену, резерв и назначения."
+          : (e as Error).message,
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  async function load(key = auth) {
+    const d = await post<Data>("resources", {}, key);
+    set(d);
+    const id = branch || d.branches[0]?.id || "";
+    choose(id);
+    if (id && date)
+      plan(
+        (
+          await post<{ routes: Route[] }>(
+            "admin-schedule",
+            { branch: id, day: date },
+            key,
+          )
+        ).routes,
+      );
+    else plan([]);
+  }
+  useEffect(() => {
+    if (auth) {
+      plan([]);
+      run(() => load());
+    }
+  }, [branch, date]);
+  async function change(path: string, body: unknown) {
+    await run(async () => {
+      await post(path, body, auth);
+      edit(undefined);
+      await load();
+      say("Изменения сохранены");
+    });
+  }
+  if (!auth || !data)
+    return (
+      <form
+        className="card login"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => {
+            const key = btoa("admin:" + pwd);
+            await load(key);
+            signin(key);
+            password("");
+          });
+        }}
+      >
+        <div className="eyebrow">Управление ресурсами</div>
+        <h1>Администратор</h1>
+        <label>
+          Логин
+          <input readOnly value="admin" autoComplete="username" />
+        </label>
+        <label>
+          Пароль
+          <input
+            required
+            type="password"
+            autoComplete="current-password"
+            value={pwd}
+            onChange={(e) => password(e.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy} className="primary">
+          Войти
+        </button>
+      </form>
+    );
+  const r = data.resources;
+  const lists: Record<Kind, Row[]> = {
+    branch: data.branches,
+    service: data.services,
+    engineer: r.engineers || [],
+    equipment: r.equipment || [],
+    skill: r.skills || [],
+    shift: r.shifts || [],
+  };
+  const who = (id?: string) =>
+    lists.engineer.find((x) => x.id === id)?.name || "Инженер";
+  const stock = (r.stock || []).filter((x) => x.shift_id === draft?.id);
+  function save(f: HTMLFormElement) {
+    const form = new FormData(f),
+      values: Record<string, unknown> = {},
+      equipment: Record<string, number> = {};
+    for (const [k, v] of form.entries()) {
+      if (!v || k === "skills") continue;
+      if (k.startsWith("qty-")) {
+        if (issue || Number(v) > 0) equipment[k.slice(4)] = Number(v);
+        continue;
+      }
+      values[k] = ["latitude", "longitude", "minutes"].includes(k)
+        ? Number(v)
+        : ["start", "end"].includes(k)
+          ? v + ":00+05:00"
+          : v;
+    }
+    if (issue)
+      return change("issue", { shift: draft?.id, quantities: equipment });
+    if (tab === "equipment") values.consumable = form.has("consumable");
+    if (draft?.id)
+      return change("edit", { kind: tab, id: draft.id, changes: values });
+    return change("create", {
+      ...values,
+      kind: tab,
+      skills: form.getAll("skills"),
+      equipment,
+      ...(["engineer", "shift"].includes(tab) ? { branch } : {}),
+    });
+  }
+  return (
+    <div className="desk">
+      <div className="bar">
+        <div>
+          <div className="eyebrow">Администратор</div>
+          <h1>Ресурсы и назначения</h1>
+        </div>
+        <button onClick={() => location.reload()}>
+          <LogOut />
+          Выйти
+        </button>
+      </div>
+      <fieldset disabled={busy}>
+        <div className="toolbar">
+          <select
+            value={branch}
+            aria-label="Отделение"
+            onChange={(e) => choose(e.target.value)}
+          >
+            {data.branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            aria-label="Дата смены"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          <button onClick={() => run(() => load())}>
+            <RefreshCw />
+            Обновить
+          </button>
+        </div>
+        <div className="tabs">
+          {(["plan", ...Object.keys(kinds)] as (Kind | "plan")[]).map((t) => (
+            <button
+              key={t}
+              className={tab === t ? "chosen" : ""}
+              onClick={() => {
+                show(t);
+                warn("");
+                say("");
+              }}
+            >
+              {t === "plan" ? "Назначения" : kinds[t]}
+            </button>
+          ))}
+        </div>
+        {error && !draft && <p role="alert">{error}</p>}
+        {note && (
+          <p role="status" className="notice">
+            {note}
+          </p>
+        )}
+        {tab === "plan" ? (
+          <>
+            <p>
+              Выберите смену для будущего визита. Закреплённые назначения
+              сохраняются при оптимизации.
+            </p>
+            {!routes.length && <p>На эту дату нет смен.</p>}
+            {routes.map((s) => (
+              <section className="card shift" key={s.ID}>
+                <div className="bar">
+                  <h2>{s.Name}</h2>
+                  <small>
+                    {clock(s.Ready)} – {clock(s.End)} · Версия {s.Version}
+                  </small>
+                </div>
+                {!s.Jobs.length && <small>Свободная смена</small>}
+                {s.Jobs.map((j) => (
+                  <form
+                    key={j.ID}
+                    className="job"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      change("assign", {
+                        ...q,
+                        order: j.ID,
+                        from: s.ID,
+                        version: s.Version,
+                        shift: new FormData(e.currentTarget).get("shift"),
+                      });
+                    }}
+                  >
+                    <strong>
+                      {clock(j.Start)} · {j.Service}
+                      <small>
+                        {j.Address} · № {j.ID.slice(0, 8)}
+                      </small>
+                    </strong>
+                    <span>
+                      {labels[j.Status]}
+                      {j.Manual && (
+                        <small>
+                          <Lock /> Закреплено
+                        </small>
+                      )}
+                    </span>
+                    {j.Status === "confirmed" &&
+                      Date.parse(j.Start) > Date.now() && (
+                        <>
+                          <select
+                            name="shift"
+                            aria-label="Назначить смену"
+                            defaultValue={s.ID}
+                          >
+                            {routes.map((x) => (
+                              <option key={x.ID} value={x.ID}>
+                                {x.Name} · {clock(x.Ready)} – {clock(x.End)}
+                              </option>
+                            ))}
+                          </select>
+                          <button className="primary">Назначить</button>
+                          {j.Manual && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                change("release", {
+                                  ...q,
+                                  order: j.ID,
+                                  from: s.ID,
+                                  version: s.Version,
+                                })
+                              }
+                            >
+                              Снять закрепление
+                            </button>
+                          )}
+                        </>
+                      )}
+                  </form>
+                ))}
+              </section>
+            ))}
+          </>
+        ) : (
+          <section className="card shift">
+            <div className="bar">
+              <h2>{kinds[tab]}</h2>
+              <button
+                className="primary"
+                onClick={() => {
+                  warn("");
+                  give(false);
+                  edit({});
+                }}
+              >
+                <Plus />
+                Добавить
+              </button>
+            </div>
+            {lists[tab]
+              .filter((x) =>
+                tab === "shift"
+                  ? x.branch_id === branch &&
+                    x.start_at &&
+                    day(x.start_at) === date
+                  : tab !== "engineer" || x.branch === branch,
+              )
+              .map((x) => (
+                <div className="bar resource" key={x.id}>
+                  <strong>
+                    {tab === "shift"
+                      ? who(x.courier_id) +
+                        " · " +
+                        clock(x.start_at!) +
+                        " – " +
+                        clock(x.end_at!)
+                      : x.name}
+                    {x.minutes ? " · " + x.minutes + " мин" : ""}
+                  </strong>
+                  {tab === "shift" && x.status === "planned" && (
+                    <button
+                      onClick={() => {
+                        warn("");
+                        give(true);
+                        edit(x);
+                      }}
+                    >
+                      Выдать комплект
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      warn("");
+                      give(false);
+                      edit(x);
+                    }}
+                  >
+                    Изменить
+                  </button>
+                </div>
+              ))}
+          </section>
+        )}
+      </fieldset>
+      {draft && tab !== "plan" && (
+        <div className="overlay">
+          <form
+            className="card editor"
+            role="dialog"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save(e.currentTarget);
+            }}
+          >
+            <h2>{issue ? "Выдача комплекта" : kinds[tab]}</h2>
+            {issue ? (
+              <>
+                <p>Выдача запускает смену. Проверьте количество и резерв.</p>
+                {stock.map((x) => (
+                  <label key={x.equipment_id}>
+                    {lists.equipment.find((e) => e.id === x.equipment_id)?.name}{" "}
+                    · резерв {x.reserved_quantity}
+                    <input
+                      type="number"
+                      min={x.reserved_quantity}
+                      max={x.planned_quantity}
+                      required
+                      name={"qty-" + x.equipment_id}
+                      defaultValue={x.planned_quantity}
+                    />
+                  </label>
+                ))}
+              </>
+            ) : (
+              <>
+                {tab !== "shift" && (
+                  <label>
+                    Название или имя
+                    <input name="name" required defaultValue={draft.name} />
+                  </label>
+                )}
+                {tab === "branch" && (
+                  <>
+                    <label>
+                      Адрес
+                      <input name="address" required={!draft.id} />
+                    </label>
+                    <label>
+                      Широта
+                      <input
+                        type="number"
+                        step="any"
+                        name="latitude"
+                        required={!draft.id}
+                      />
+                    </label>
+                    <label>
+                      Долгота
+                      <input
+                        type="number"
+                        step="any"
+                        name="longitude"
+                        required={!draft.id}
+                      />
+                    </label>
+                  </>
+                )}
+                {tab === "equipment" && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="consumable"
+                      defaultChecked={draft.is_consumable}
+                    />{" "}
+                    Расходный материал
+                  </label>
+                )}
+                {tab === "engineer" && !draft.id && (
+                  <label>
+                    UUID сотрудника Auth (необязательно)
+                    <input name="employee" />
+                  </label>
+                )}
+                {tab === "shift" && (
+                  <>
+                    {!draft.id && (
+                      <label>
+                        Инженер
+                        <select required name="engineer">
+                          {lists.engineer
+                            .filter((x) => x.branch === branch)
+                            .map((x) => (
+                              <option value={x.id} key={x.id}>
+                                {x.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+                    <label>
+                      Начало
+                      <input
+                        required
+                        type="datetime-local"
+                        name="start"
+                        defaultValue={
+                          draft.start_at
+                            ? local(draft.start_at)
+                            : date + "T09:00"
+                        }
+                      />
+                    </label>
+                    <label>
+                      Конец
+                      <input
+                        required
+                        type="datetime-local"
+                        name="end"
+                        defaultValue={
+                          draft.end_at ? local(draft.end_at) : date + "T18:00"
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                {(tab === "shift" || tab === "service") && (
+                  <label>
+                    {tab === "shift" ? "Подготовка" : "Длительность"}, мин
+                    <input
+                      required
+                      type="number"
+                      name="minutes"
+                      min={tab === "shift" ? 0 : 1}
+                      defaultValue={
+                        draft.minutes ?? draft.preparation_minutes ?? 30
+                      }
+                    />
+                  </label>
+                )}
+                {!draft.id &&
+                  (tab === "service" || tab === "engineer") &&
+                  lists.skill.map((x) => (
+                    <label key={x.id}>
+                      <input type="checkbox" name="skills" value={x.id} />
+                      {x.name}
+                    </label>
+                  ))}
+                {!draft.id &&
+                  (tab === "service" || tab === "shift") &&
+                  lists.equipment.map((x) => (
+                    <label key={x.id}>
+                      {x.name}, шт.
+                      <input
+                        name={"qty-" + x.id}
+                        type="number"
+                        min={0}
+                        defaultValue={0}
+                      />
+                    </label>
+                  ))}
+              </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className="actions">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  edit(undefined);
+                  warn("");
+                }}
+              >
+                Назад
+              </button>
+              <button className="primary" disabled={busy}>
+                {issue ? "Выдать" : "Сохранить"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
 }
