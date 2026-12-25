@@ -6,10 +6,30 @@ import (
 	"sla/internal/platform"
 	"sla/microservices/dispatch/internal/models"
 	"sla/microservices/dispatch/internal/services/dispatch"
+	"time"
 )
 
 func Register(mux *http.ServeMux, svc dispatch.Service) {
 	resources(mux, svc)
+	platform.Handle(mux, "reports", "dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+		var q struct{ Branch, From, To string }
+		if !decode(r, &q) || !uuid.MatchString(q.Branch) {
+			fail(400)
+			return
+		}
+		a, e := time.Parse(time.DateOnly, q.From)
+		b, f := time.Parse(time.DateOnly, q.To)
+		if e != nil || f != nil || a.Year() < 1 || b.Before(a) || b.Sub(a) > 365*24*time.Hour {
+			fail(400)
+			return
+		}
+		out, err := svc.Resources.Report(r.Context(), q.Branch, q.From, q.To)
+		if err != nil {
+			fail(503)
+			return
+		}
+		w.Write(out)
+	})
 	catalog(mux, svc)
 	booking(mux, svc)
 	planning(mux, svc)

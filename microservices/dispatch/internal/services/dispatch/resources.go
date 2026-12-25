@@ -9,6 +9,7 @@ import (
 )
 
 type Resources interface {
+	Report(context.Context, string, string, string) (json.RawMessage, error)
 	Trip(context.Context, trip.Query) (trip.State, error)
 	Nearest(context.Context, models.Point, string) (string, error)
 	Plan(context.Context, string) (json.RawMessage, error)

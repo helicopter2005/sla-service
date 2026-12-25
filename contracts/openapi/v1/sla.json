@@ -5231,6 +5231,295 @@
           }
         }
       }
+    },
+    "/v1/reports": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "reports",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "US12. Даты включительно по отделению, до 366 дней. deviation в минутах, sla и utilization в процентах, длительности в секундах.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "number"
+                    },
+                    "cancelled": {
+                      "type": "number"
+                    },
+                    "corrected": {
+                      "type": "number"
+                    },
+                    "completed": {
+                      "type": "number"
+                    },
+                    "early": {
+                      "type": "number"
+                    },
+                    "late": {
+                      "type": "number"
+                    },
+                    "onTime": {
+                      "type": "number"
+                    },
+                    "missing": {
+                      "type": "number"
+                    },
+                    "pending": {
+                      "type": "number"
+                    },
+                    "sla": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "deviation": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "engineers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "jobs": {
+                            "type": "number"
+                          },
+                          "planned": {
+                            "type": "number"
+                          },
+                          "available": {
+                            "type": "number"
+                          },
+                          "actual": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "measured": {
+                            "type": "number"
+                          },
+                          "utilization": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "jobs",
+                          "planned",
+                          "available",
+                          "actual",
+                          "measured",
+                          "utilization"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "cancelled",
+                    "corrected",
+                    "completed",
+                    "early",
+                    "late",
+                    "onTime",
+                    "missing",
+                    "pending",
+                    "sla",
+                    "deviation",
+                    "engineers"
+                  ]
+                },
+                "example": {
+                  "total": 1,
+                  "cancelled": 0,
+                  "corrected": 0,
+                  "completed": 1,
+                  "early": 0,
+                  "late": 0,
+                  "onTime": 1,
+                  "missing": 0,
+                  "pending": 0,
+                  "sla": 100,
+                  "deviation": 2,
+                  "engineers": [
+                    {
+                      "id": "10000000-0000-4000-8000-000000000001",
+                      "name": "Test",
+                      "jobs": 1,
+                      "planned": 1800,
+                      "available": 3600,
+                      "actual": 1500,
+                      "measured": 1,
+                      "utilization": 50
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branch",
+                  "from",
+                  "to"
+                ]
+              },
+              "example": {
+                "branch": "10000000-0000-4000-8000-000000000001",
+                "from": "2027-01-11",
+                "to": "2027-01-11"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -99,4 +99,10 @@ for action in ('admin-schedule','assign','release'):
  if action=='assign':payload['shift']=uid
  op(1,1,action,payload,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'admin')
  spec['paths']['/v1/'+action]['post']['description']='Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.'
+op(1,1,'reports',{'branch':uid,'from':'2027-01-11','to':'2027-01-11'},dict(total=1,cancelled=0,corrected=0,completed=1,early=0,late=0,onTime=1,missing=0,pending=0,sla=100,deviation=2,engineers=[dict(id=uid,name='Test',jobs=1,planned=1800,available=3600,actual=1500,measured=1,utilization=50)]),'dispatcher')
+report=spec['paths']['/v1/reports']['post']
+report['description']='US12. Даты включительно по отделению, до 366 дней. deviation в минутах, sla и utilization в процентах, длительности в секундах.'
+fields=report['responses']['200']['content']['application/json']['schema']['properties']
+for k in ('sla','deviation'):fields[k]['nullable']=True
+for k in ('actual','utilization'):fields['engineers']['items']['properties'][k]['nullable']=True
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

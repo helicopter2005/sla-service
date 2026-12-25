@@ -117,6 +117,7 @@ func (r Resources) Commit(ctx context.Context, b models.Booking, hash string, c 
 			_, e = tx.ExecContext(ctx, q, args...)
 		}
 	}
+	exec("update orders set original_shift_id=$1 where id=$2", s.ID, order)
 	exec("insert into order_addresses values($1,$2,null,null,null,$3,$4)", order, b.Address, c.Destination.Latitude, c.Destination.Longitude)
 	exec("insert into order_status_history(order_id,new_status,changed_at) values($1,'confirmed',now())", order)
 	exec("update plan_items set sequence=sequence+1,travel_seconds=case when sequence=$2 then $3 else travel_seconds end where plan_id=$1 and sequence>=$2", plan, c.Index+1, c.Next)

@@ -97,6 +97,9 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 		s.Version++
 		stock := map[string]int{}
 		for pos, j := range s.Jobs {
+			if j.Manual {
+				exec("update orders set corrected=true where id=$1", j.ID)
+			}
 			exec("update plan_items set plan_id=(select id from courier_plans where shift_id=$1),sequence=$2,travel_seconds=$3,forecast_end=$4,manual=$6,assignment_id=case when $7 then gen_random_uuid() else assignment_id end where order_id=$5", s.ID, pos+1, j.Travel, j.Forecast, j.ID, j.Manual, j.Previous != s.ID)
 			if j.Status == "completed" {
 				continue

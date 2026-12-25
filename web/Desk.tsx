@@ -1,3 +1,4 @@
+import Reports from "./Reports";
 import { useEffect, useState } from "react";
 import {
   Clock3,
@@ -223,6 +224,7 @@ export default function Desk({ branches }: Catalog) {
               : updated && "Обновлено в " + updated + " · UTC+5"}
           </small>
         </div>
+        <Reports key={branch + date} branch={branch} date={date} auth={auth} />
         <input
           className="search"
           placeholder="Поиск по инженеру, адресу или номеру заявки"
