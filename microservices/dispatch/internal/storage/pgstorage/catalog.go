@@ -1,0 +1,98 @@
+package pgstorage
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/jackc/pgx/v5/pgconn"
+	"sla/microservices/dispatch/internal/models"
+)
+
+func (r Resources) Catalog(ctx context.Context, admin bool) (json.RawMessage, error) {
+	var out json.RawMessage
+	e := r.DB.QueryRowContext(ctx, `select json_build_object(
+ 'branches',(select coalesce(json_agg(json_build_object('id',id,'name',name,'timezone',timezone) order by name),'[]') from branches where is_active),
+ 'services',(select coalesce(json_agg(json_build_object('id',id,'name',name,'minutes',duration_minutes) order by name),'[]') from services where is_active),
+ 'resources',case when $1::boolean then json_build_object(
+ 'skills',(select json_agg(k) from skills k),
+ 'equipment',(select json_agg(e) from equipment e),
+ 'engineers',(select json_agg(json_build_object('id',id,'branch',branch_id,'name',full_name)) from couriers),
+ 'shifts',(select json_agg(s) from courier_shifts s),
+ 'stock',(select json_agg(s) from shift_equipment s),
+ 'engineerSkills',(select json_agg(s) from courier_skills s),
+ 'serviceSkills',(select json_agg(s) from service_required_skills s),
+ 'requirements',(select json_agg(s) from service_equipment s)) end)`, admin).Scan(&out)
+	return out, e
+}
+func (r Resources) Create(ctx context.Context, c models.Catalog) (string, error) {
+	id, e := r.create(ctx, c)
+	var pg *pgconn.PgError
+	if errors.As(e, &pg) && (pg.Code[:2] == "23" || pg.Code[:2] == "22") {
+		return "", models.Invalid
+	}
+	return id, e
+}
+func (r Resources) create(ctx context.Context, c models.Catalog) (string, error) {
+	tx, e := r.DB.BeginTx(ctx, nil)
+	if e != nil {
+		return "", e
+	}
+	defer tx.Rollback()
+	var id string
+	insert := func(q string, args ...any) error {
+		return tx.QueryRowContext(ctx, q+" returning id", args...).Scan(&id)
+	}
+	switch c.Kind {
+	case "branch":
+		e = insert("insert into branches values(gen_random_uuid(),$1,$2,$3,$4,'Asia/Yekaterinburg',true)", c.Name, c.Address, c.Latitude, c.Longitude)
+	case "skill":
+		e = insert("insert into skills(id,name) values(gen_random_uuid(),$1)", c.Name)
+	case "equipment":
+		e = insert("insert into equipment values(gen_random_uuid(),$1,null,$2)", c.Name, c.Consumable)
+	case "service":
+		e = insert("insert into services values(gen_random_uuid(),$1,null,$2,true)", c.Name, c.Minutes)
+	case "engineer":
+		e = insert("insert into couriers values(gen_random_uuid(),$1,$2,'',true,now())", c.Branch, c.Name)
+	case "shift":
+		var branch string
+		if e = tx.QueryRowContext(ctx, "select branch_id from couriers where id=$1 for update", c.Engineer).Scan(&branch); e != nil || branch != c.Branch {
+			return "", models.Invalid
+		}
+		var overlaps bool
+		if e = tx.QueryRowContext(ctx, "select exists(select from courier_shifts where courier_id=$1 and start_at<$3 and end_at>$2)", c.Engineer, c.Start, c.End).Scan(&overlaps); e != nil {
+			return "", e
+		}
+		if overlaps {
+			return "", models.Conflict
+		}
+		e = insert("insert into courier_shifts values(gen_random_uuid(),$1,$2,$3,$4,$5,null,null,'planned')", c.Engineer, c.Branch, c.Start, c.End, c.Minutes)
+	default:
+		return "", models.Invalid
+	}
+	if e != nil {
+		return "", e
+	}
+	for _, k := range c.Skills {
+		q := "insert into courier_skills values($1,$2)"
+		if c.Kind == "service" {
+			q = "insert into service_required_skills values($1,$2)"
+		} else if c.Kind != "engineer" {
+			return "", models.Invalid
+		}
+		if _, e = tx.ExecContext(ctx, q, id, k); e != nil {
+			return "", e
+		}
+	}
+	for k, n := range c.Equipment {
+		q := "insert into service_equipment values($1,$2,$3)"
+		if c.Kind == "shift" {
+			q = "insert into shift_equipment values($1,$2,0,0,0,0,$3)"
+		} else if c.Kind != "service" {
+			return "", models.Invalid
+		}
+		if _, e = tx.ExecContext(ctx, q, id, k, n); e != nil {
+			return "", e
+		}
+	}
+	return id, tx.Commit()
+}

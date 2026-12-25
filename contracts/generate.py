@@ -39,4 +39,14 @@ matrix=spec['paths']['/v1/matrix']['post']
 matrix['description']+=' Строки и столбцы соответствуют points. Два null на одной позиции означают недостижимую пару. Исключить её из подбора.'
 for field in matrix['responses']['200']['content']['application/json']['schema']['properties'].values():
  field['items']['items']['nullable']=True
+op(1,1,'catalog',None,dict(branches=[dict(id=uid,name='Тюмень',timezone='Asia/Yekaterinburg')],services=[dict(id=uid,name='Монтаж',minutes=30)]))
+op(1,1,'resources',None,dict(branches=[dict(id=uid,name='Тюмень',timezone='Asia/Yekaterinburg')],services=[dict(id=uid,name='Монтаж',minutes=30)]),'admin')
+op(1,1,'create',dict(kind='service',name='Монтаж',minutes=30,equipment={uid:1},skills=[uid],branch=uid,engineer=uid,address='Тюмень',latitude=57.16,longitude=65.53,start=t,end='2027-01-11T18:00:00+05:00',consumable=False),dict(id=uid),'admin')
+create=spec['paths']['/v1/create']['post']
+body=create['requestBody']['content']['application/json']['schema']
+body['required']=['kind']
+body['properties']['kind']['enum']=['branch','skill','equipment','service','engineer','shift']
+body['properties']['equipment']=dict(type='object',additionalProperties=dict(type='integer'))
+for path in ('create','resources','catalog'):
+ spec['paths']['/v1/'+path]['post']['description']='Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.'
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')
