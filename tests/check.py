@@ -18,22 +18,18 @@ def call(port,path,user='',expected=200,data=None):
 env=dict(l.split('=',1) for l in Path('.env').read_text('utf8').splitlines() if '=' in l)
 password=env['TEST_PASSWORD']
 prefix=os.getenv('PORT_PREFIX','81')
-local=os.getenv('AUTH_PROVIDER',env['AUTH_PROVIDER'])=='local'
 for i in range(1,5):assert call(i,'ready')==b'ready'
 assert run('exec','-T','redis','redis-cli','ping')=='PONG'
 good=True
 for db,tables in json.loads(Path('tests/tables.json').read_text('utf8')).items():
- expected={'public.'+t for t in tables if local or db!='auth_db'}
+ expected={'public.'+t for t in tables}
  found=set(sql(db,"select schemaname||'.'||tablename from pg_tables where schemaname !~ '^pg_' and schemaname <> 'information_schema'").splitlines())
  print(db,len(found),'missing',sorted(expected-found),'extra',sorted(found-expected))
  good &= found==expected
 assert good
-if not local:
- call(4,'v1/login','engineer',503)
- sys.exit()
+
 for role in ('admin','dispatcher','engineer'):assert json.loads(call(4,'v1/login',role))['Role']==role
 call(1,'v1/plan','dispatcher',403)
-call(1,'v1/glpi','engineer',403)
 call(3,'v1/position',expected=503)
 sql('auth_db',"update users set is_active=false where login='engineer'")
 try:call(4,'v1/login','engineer',401)

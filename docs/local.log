@@ -10,7 +10,6 @@ v1/login admin 200
 v1/login dispatcher 200
 v1/login engineer 200
 v1/plan dispatcher 403
-v1/glpi engineer 403
 v1/position  503
 v1/login engineer 401
 v1/route  400
@@ -24,5 +23,4 @@ v1/status engineer 200
 v1/gps engineer 200
 v1/position  503
 v1/login engineer 200
-v1/glpi admin 200
 Production local rejected

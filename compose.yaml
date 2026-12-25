@@ -20,7 +20,7 @@ services:
   dispatch:
     image: postgres:17-alpine
     entrypoint: [/app/dispatch-service]
-    volumes: ["./bin:/app:ro", "./services/dispatch-service:/sql:ro"]
+    volumes: ["./bin:/app:ro", "./microservices/dispatch/migrations:/sql:ro"]
     depends_on:
       db:
         condition: service_healthy
@@ -30,12 +30,11 @@ services:
     environment:
       DB_PASSWORD: ${DISPATCH_PASSWORD}
       APP_ENV: ${APP_ENV}
-      AUTH_PROVIDER: ${AUTH_PROVIDER}
       MOCK: ${MOCK:-false}
   geo:
     image: postgres:17-alpine
     entrypoint: [/app/geo-service]
-    volumes: ["./bin:/app:ro", "./services/geo-service:/sql:ro"]
+    volumes: ["./bin:/app:ro", "./microservices/geo/migrations:/sql:ro"]
     depends_on:
       db:
         condition: service_healthy
@@ -45,13 +44,12 @@ services:
     environment:
       DB_PASSWORD: ${GEO_PASSWORD}
       APP_ENV: ${APP_ENV}
-      AUTH_PROVIDER: ${AUTH_PROVIDER}
       MOCK: ${MOCK:-false}
     networks: [default, roads]
   tracking:
     image: postgres:17-alpine
     entrypoint: [/app/tracking-service]
-    volumes: ["./bin:/app:ro", "./services/tracking-service:/sql:ro"]
+    volumes: ["./bin:/app:ro", "./microservices/tracking/migrations:/sql:ro"]
     depends_on:
       db:
         condition: service_healthy
@@ -61,12 +59,11 @@ services:
     environment:
       DB_PASSWORD: ${TRACKING_PASSWORD}
       APP_ENV: ${APP_ENV}
-      AUTH_PROVIDER: ${AUTH_PROVIDER}
       MOCK: ${MOCK:-false}
   auth:
     image: postgres:17-alpine
     entrypoint: [/app/auth-service]
-    volumes: ["./bin:/app:ro", "./services/auth-service:/sql:ro"]
+    volumes: ["./bin:/app:ro", "./microservices/auth/migrations:/sql:ro"]
     depends_on:
       db:
         condition: service_healthy
@@ -76,7 +73,6 @@ services:
     environment:
       DB_PASSWORD: ${AUTH_PASSWORD}
       APP_ENV: ${APP_ENV}
-      AUTH_PROVIDER: ${AUTH_PROVIDER}
       MOCK: ${MOCK:-false}
 volumes:
   pgdata:

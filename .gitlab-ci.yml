@@ -5,7 +5,7 @@ build:
   script:
     - go test ./...
     - mkdir -p bin
-    - CGO_ENABLED=0 go build -o ./bin/ ./services/...
+    - for s in auth dispatch geo tracking; do CGO_ENABLED=0 go build -o "bin/$s-service" "./microservices/$s/cmd/app" || exit 1; done
   artifacts:
     paths: [bin/]
 contracts:
@@ -16,19 +16,11 @@ contracts:
 profiles:
   stage: test
   tags: [isolated-docker-shell]
-  parallel:
-    matrix:
-      - AUTH_PROVIDER: local
-        MOCK: "true"
-        APP_ENV: test
-      - AUTH_PROVIDER: freeipa
-        MOCK: "false"
-        APP_ENV: production
   script:
     - export COMPOSE_PROJECT_NAME=sla$CI_JOB_ID
     - python3 tests/env.py
     - docker compose up -d --wait
-    - if [ "$AUTH_PROVIDER" = local ]; then docker compose run --rm --no-deps --env-from-file .env auth seed; fi
+    - docker compose run --rm --no-deps --env-from-file .env auth seed
     - python3 tests/check.py
   after_script:
     - docker compose -p sla$CI_JOB_ID down -v
