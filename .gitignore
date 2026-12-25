@@ -1,0 +1,11 @@
+.env
+.deps/
+bin/
+graphs/
+node_modules/
+dist/
+*.dump
+inspect_src.py
+gen.py
+report.py
+__pycache__/

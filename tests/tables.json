@@ -1,0 +1,33 @@
+{
+  "dispatch_db": [
+    "branches",
+    "couriers",
+    "courier_shifts",
+    "skills",
+    "courier_skills",
+    "services",
+    "service_required_skills",
+    "equipment",
+    "service_equipment",
+    "shift_equipment",
+    "orders",
+    "order_addresses",
+    "order_status_history",
+    "courier_plans",
+    "plan_items"
+  ],
+  "geo_db": [
+    "geocode_cache",
+    "travel_time_cache"
+  ],
+  "tracking_db": [
+    "courier_locations",
+    "courier_location_history",
+    "tracking_sessions",
+    "tracking_access_tokens",
+    "processed_events"
+  ],
+  "auth_db": [
+    "users"
+  ]
+}

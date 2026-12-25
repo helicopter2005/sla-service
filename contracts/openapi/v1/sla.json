@@ -1,0 +1,2053 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SLA Service • draft / mock",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "employee": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    }
+  },
+  "paths": {
+    "/v1/windows": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "windows",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "windows": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "windows"
+                  ]
+                },
+                "example": {
+                  "windows": [
+                    "2027-01-11T09:00:00+05:00"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "service": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "service",
+                  "address",
+                  "days"
+                ]
+              },
+              "example": {
+                "service": "demo",
+                "address": "Фикстура",
+                "days": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/book": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "book",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "order",
+                    "status"
+                  ]
+                },
+                "example": {
+                  "order": "demo",
+                  "status": "simulation"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "window": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "contact": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "window",
+                  "service",
+                  "address",
+                  "contact"
+                ]
+              },
+              "example": {
+                "key": "demo",
+                "window": "2027-01-11T09:00:00+05:00",
+                "service": "demo",
+                "address": "Фикстура",
+                "contact": "demo"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/route": {
+      "post": {
+        "tags": [
+          "K2"
+        ],
+        "operationId": "route",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8102"
+          }
+        ],
+        "x-port": 2,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "duration": {
+                            "type": "number"
+                          },
+                          "distance": {
+                            "type": "number"
+                          },
+                          "legs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "duration": {
+                                  "type": "number"
+                                },
+                                "distance": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "duration",
+                                "distance"
+                              ]
+                            }
+                          },
+                          "geometry": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "coordinates": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "coordinates"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "duration",
+                          "distance",
+                          "legs",
+                          "geometry"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "routes"
+                  ]
+                },
+                "example": {
+                  "routes": [
+                    {
+                      "duration": 60,
+                      "distance": 500,
+                      "legs": [
+                        {
+                          "duration": 60,
+                          "distance": 500
+                        }
+                      ],
+                      "geometry": {
+                        "type": "LineString",
+                        "coordinates": [
+                          [
+                            65.5272,
+                            57.1522
+                          ],
+                          [
+                            65.53,
+                            57.16
+                          ]
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "latitude": {
+                          "type": "number"
+                        },
+                        "longitude": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "latitude",
+                        "longitude"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "points"
+                ]
+              },
+              "example": {
+                "points": [
+                  {
+                    "latitude": 57.1522,
+                    "longitude": 65.5272
+                  },
+                  {
+                    "latitude": 57.16,
+                    "longitude": 65.53
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/matrix": {
+      "post": {
+        "tags": [
+          "K2"
+        ],
+        "operationId": "matrix",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8102"
+          }
+        ],
+        "x-port": 2,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "durations": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "distances": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "durations",
+                    "distances"
+                  ]
+                },
+                "example": {
+                  "durations": [
+                    [
+                      0,
+                      60
+                    ],
+                    [
+                      75,
+                      0
+                    ]
+                  ],
+                  "distances": [
+                    [
+                      0,
+                      500
+                    ],
+                    [
+                      640,
+                      0
+                    ]
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "latitude": {
+                          "type": "number"
+                        },
+                        "longitude": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "latitude",
+                        "longitude"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "points"
+                ]
+              },
+              "example": {
+                "points": [
+                  {
+                    "latitude": 57.1522,
+                    "longitude": 65.5272
+                  },
+                  {
+                    "latitude": 57.16,
+                    "longitude": 65.53
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/geocode": {
+      "post": {
+        "tags": [
+          "K3"
+        ],
+        "operationId": "geocode",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8102"
+          }
+        ],
+        "x-port": 2,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "latitude": {
+                      "type": "number"
+                    },
+                    "longitude": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "latitude",
+                    "longitude"
+                  ]
+                },
+                "example": {
+                  "latitude": 57.1522,
+                  "longitude": 65.5272
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "address"
+                ]
+              },
+              "example": {
+                "address": "Фикстура"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/plan": {
+      "post": {
+        "tags": [
+          "K4"
+        ],
+        "operationId": "plan",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "engineer",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Права engineer. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "number"
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "orders"
+                  ]
+                },
+                "example": {
+                  "version": 1,
+                  "orders": [
+                    "demo"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/status": {
+      "post": {
+        "tags": [
+          "K4"
+        ],
+        "operationId": "status",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "engineer",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Права engineer. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "accepted"
+                  ]
+                },
+                "example": {
+                  "accepted": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eventId": {
+                    "type": "string"
+                  },
+                  "recordedAt": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "eventId",
+                  "recordedAt",
+                  "order",
+                  "status"
+                ]
+              },
+              "example": {
+                "eventId": "00000000-0000-4000-8000-000000000001",
+                "recordedAt": "2027-01-11T09:00:00+05:00",
+                "order": "demo",
+                "status": "en_route"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/gps": {
+      "post": {
+        "tags": [
+          "K5"
+        ],
+        "operationId": "gps",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8103"
+          }
+        ],
+        "x-port": 3,
+        "x-role": "engineer",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Права engineer. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accepted": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "accepted"
+                  ]
+                },
+                "example": {
+                  "accepted": true
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eventId": {
+                    "type": "string"
+                  },
+                  "recordedAt": {
+                    "type": "string"
+                  },
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "eventId",
+                  "recordedAt",
+                  "latitude",
+                  "longitude"
+                ]
+              },
+              "example": {
+                "eventId": "00000000-0000-4000-8000-000000000001",
+                "recordedAt": "2027-01-11T09:00:00+05:00",
+                "latitude": 57.1522,
+                "longitude": 65.5272
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/position": {
+      "post": {
+        "tags": [
+          "K6"
+        ],
+        "operationId": "position",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8103"
+          }
+        ],
+        "x-port": 3,
+        "x-role": "",
+        "security": [],
+        "description": "Права публичный вызов. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              },
+              "example": {
+                "token": "invalid"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/login": {
+      "post": {
+        "tags": [
+          "K7"
+        ],
+        "operationId": "login",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8104"
+          }
+        ],
+        "x-port": 4,
+        "x-role": "engineer",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Права engineer. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ID": {
+                      "type": "string"
+                    },
+                    "Role": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ID",
+                    "Role"
+                  ]
+                },
+                "example": {
+                  "ID": "00000000-0000-4000-8000-000000000003",
+                  "Role": "engineer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/glpi": {
+      "post": {
+        "tags": [
+          "K8"
+        ],
+        "operationId": "glpi",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "admin",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Права admin. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                },
+                "example": {
+                  "state": "simulation"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order"
+                ]
+              },
+              "example": {
+                "order": "demo"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

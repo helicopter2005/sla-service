@@ -1,0 +1,30 @@
+import json
+from pathlib import Path
+spec={'openapi':'3.0.3','info':{'title':'SLA Service • draft / mock','version':'1.0.0'},'components':{'securitySchemes':{'employee':{'type':'http','scheme':'basic'}}},'paths':{}}
+def schema(v):
+ if isinstance(v,dict):return dict(type='object',properties={k:schema(a) for k,a in v.items()},required=list(v))
+ if isinstance(v,list):return dict(type='array',items=schema(v[0]))
+ return dict(type='boolean' if isinstance(v,bool) else 'number' if isinstance(v,(float,int)) else 'string')
+def content(v):return {'application/json':{'schema':schema(v),'example':v}}
+def op(k,n,path,req,res,role=''):
+ responses={str(i):{'description':s,'content':content({'error':s})} for i,s in [(400,'Bad Request'),(401,'Unauthorized'),(403,'Forbidden'),(409,'Conflict'),(503,'Service Unavailable')]}
+ if res:responses['200']={'description':'Мок или результат адаптера','content':content(res)}
+ obj={'tags':['K'+str(k)],'operationId':path,'servers':[{'url':'http://127.0.0.1:810'+str(n)}],'x-port':n,'x-role':role,'security':[{'employee':[]}] if role else [],'description':f'Права {role or "публичный вызов"}. Владелец данных {["","Dispatch","Geo","Tracking","Auth"][n]}. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.','responses':responses}
+ if req:obj['requestBody']={'required':True,'content':content(req)}
+ spec['paths']['/v1/'+path]={'post':obj}
+t='2027-01-11T09:00:00+05:00'
+p=dict(latitude=57.1522,longitude=65.5272)
+q=dict(points=[p,dict(latitude=57.16,longitude=65.53)])
+event=dict(eventId='00000000-0000-4000-8000-000000000001',recordedAt=t)
+op(1,1,'windows',dict(service='demo',address='Фикстура',days=1),dict(windows=[t]))
+op(1,1,'book',dict(key='demo',window=t,service='demo',address='Фикстура',contact='demo'),dict(order='demo',status='simulation'))
+op(2,2,'route',q,dict(routes=[dict(duration=60,distance=500,legs=[dict(duration=60,distance=500)],geometry=dict(type='LineString',coordinates=[[65.5272,57.1522],[65.53,57.16]]))]))
+op(2,2,'matrix',q,dict(durations=[[0,60],[75,0]],distances=[[0,500],[640,0]]))
+op(3,2,'geocode',dict(address='Фикстура'),p)
+op(4,1,'plan',None,dict(version=1,orders=['demo']),'engineer')
+op(4,1,'status',dict(**event,order='demo',status='en_route'),dict(accepted=True),'engineer')
+op(5,3,'gps',dict(**event,**p),dict(accepted=True),'engineer')
+op(6,3,'position',dict(token='invalid'),None)
+op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
+op(8,1,'glpi',dict(order='demo'),dict(state='simulation'),'admin')
+Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

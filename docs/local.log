@@ -1,0 +1,28 @@
+ready  200
+ready  200
+ready  200
+ready  200
+dispatch_db 15 missing [] extra []
+geo_db 2 missing [] extra []
+tracking_db 5 missing [] extra []
+auth_db 1 missing [] extra []
+v1/login admin 200
+v1/login dispatcher 200
+v1/login engineer 200
+v1/plan dispatcher 403
+v1/glpi engineer 403
+v1/position  503
+v1/login engineer 401
+v1/route  400
+v1/windows  200
+v1/book  200
+v1/route  200
+v1/matrix  200
+v1/geocode  200
+v1/plan engineer 200
+v1/status engineer 200
+v1/gps engineer 200
+v1/position  503
+v1/login engineer 200
+v1/glpi admin 200
+Production local rejected

@@ -1,0 +1,86 @@
+services:
+  db:
+    image: postgres:17-alpine
+    env_file: .env
+    volumes:
+      - ./init.sh:/docker-entrypoint-initdb.d/01.sh:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+  osrm:
+    profiles: [roads]
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    volumes: ["./graphs/${GRAPH:-a}:/data:ro"]
+    command: osrm-routed --algorithm mld /data/tyumen.osrm
+    networks: [roads]
+  dispatch:
+    image: postgres:17-alpine
+    entrypoint: [/app/dispatch-service]
+    volumes: ["./bin:/app:ro", "./services/dispatch-service:/sql:ro"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:${PORT_PREFIX:-81}01:8080"]
+    environment:
+      DB_PASSWORD: ${DISPATCH_PASSWORD}
+      APP_ENV: ${APP_ENV}
+      AUTH_PROVIDER: ${AUTH_PROVIDER}
+      MOCK: ${MOCK:-false}
+  geo:
+    image: postgres:17-alpine
+    entrypoint: [/app/geo-service]
+    volumes: ["./bin:/app:ro", "./services/geo-service:/sql:ro"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:${PORT_PREFIX:-81}02:8080"]
+    environment:
+      DB_PASSWORD: ${GEO_PASSWORD}
+      APP_ENV: ${APP_ENV}
+      AUTH_PROVIDER: ${AUTH_PROVIDER}
+      MOCK: ${MOCK:-false}
+    networks: [default, roads]
+  tracking:
+    image: postgres:17-alpine
+    entrypoint: [/app/tracking-service]
+    volumes: ["./bin:/app:ro", "./services/tracking-service:/sql:ro"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:${PORT_PREFIX:-81}03:8080"]
+    environment:
+      DB_PASSWORD: ${TRACKING_PASSWORD}
+      APP_ENV: ${APP_ENV}
+      AUTH_PROVIDER: ${AUTH_PROVIDER}
+      MOCK: ${MOCK:-false}
+  auth:
+    image: postgres:17-alpine
+    entrypoint: [/app/auth-service]
+    volumes: ["./bin:/app:ro", "./services/auth-service:/sql:ro"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports: ["127.0.0.1:${PORT_PREFIX:-81}04:8080"]
+    environment:
+      DB_PASSWORD: ${AUTH_PASSWORD}
+      APP_ENV: ${APP_ENV}
+      AUTH_PROVIDER: ${AUTH_PROVIDER}
+      MOCK: ${MOCK:-false}
+volumes:
+  pgdata:
+networks:
+  roads:
+    internal: true
+

@@ -1,0 +1,34 @@
+stages: [build, test]
+build:
+  stage: build
+  image: golang:1.27.1
+  script:
+    - go test ./...
+    - mkdir -p bin
+    - CGO_ENABLED=0 go build -o ./bin/ ./services/...
+  artifacts:
+    paths: [bin/]
+contracts:
+  stage: test
+  image: node:24
+  script:
+    - npx --yes @redocly/cli@2 lint --extends=minimal contracts/openapi/v1/sla.json
+profiles:
+  stage: test
+  tags: [isolated-docker-shell]
+  parallel:
+    matrix:
+      - AUTH_PROVIDER: local
+        MOCK: "true"
+        APP_ENV: test
+      - AUTH_PROVIDER: freeipa
+        MOCK: "false"
+        APP_ENV: production
+  script:
+    - export COMPOSE_PROJECT_NAME=sla$CI_JOB_ID
+    - python3 tests/env.py
+    - docker compose up -d --wait
+    - if [ "$AUTH_PROVIDER" = local ]; then docker compose run --rm --no-deps --env-from-file .env auth seed; fi
+    - python3 tests/check.py
+  after_script:
+    - docker compose -p sla$CI_JOB_ID down -v
