@@ -20,7 +20,7 @@ func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, 
  (select coalesce(json_agg(json_build_object(
  'Address',a.address,'Service',(select name from services where id=o.service_id),
  'Arrived',(select max(changed_at) from order_status_history where order_id=o.id and new_status='arrived'),
- 'ID',o.id,'Status',o.status,'Start',i.planned_start_at,'End',i.planned_end_at,'Forecast',i.forecast_end,
+ 'Manual',i.manual,'ID',o.id,'Status',o.status,'Start',i.planned_start_at,'End',i.planned_end_at,'Forecast',i.forecast_end,
  'Latitude',a.latitude,'Longitude',a.longitude,'previous',s.id,'Travel',i.travel_seconds,
  'Skills',(select json_agg(k.skill_id order by k.skill_id) from service_required_skills k where k.service_id=o.service_id),
  'Consume',(select json_object_agg(k.equipment_id,k.quantity) from service_equipment k join equipment e on e.id=k.equipment_id where e.is_consumable and k.service_id=o.service_id),
@@ -97,7 +97,7 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 		s.Version++
 		stock := map[string]int{}
 		for pos, j := range s.Jobs {
-			exec("update plan_items set plan_id=(select id from courier_plans where shift_id=$1),sequence=$2,travel_seconds=$3,forecast_end=$4 where order_id=$5", s.ID, pos+1, j.Travel, j.Forecast, j.ID)
+			exec("update plan_items set plan_id=(select id from courier_plans where shift_id=$1),sequence=$2,travel_seconds=$3,forecast_end=$4,manual=$6,assignment_id=case when $7 then gen_random_uuid() else assignment_id end where order_id=$5", s.ID, pos+1, j.Travel, j.Forecast, j.ID, j.Manual, j.Previous != s.ID)
 			if j.Status == "completed" {
 				continue
 			}

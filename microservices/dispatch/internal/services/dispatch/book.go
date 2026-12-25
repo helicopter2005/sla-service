@@ -11,6 +11,7 @@ import (
 )
 
 func (s Service) Confirm(ctx context.Context, b models.Booking) (*models.Receipt, []models.Choice, error) {
+	b.Branch = "" // never trust a client-selected branch
 	b.Window = b.Window.UTC()
 	data, _ := json.Marshal(b)
 	hash := fmt.Sprintf("%x", sha256.Sum256(data))
@@ -18,7 +19,7 @@ func (s Service) Confirm(ctx context.Context, b models.Booking) (*models.Receipt
 		if saved, e := s.Resources.Receipt(ctx, b.Key, hash); saved != nil || e != nil {
 			return saved, nil, e
 		}
-		choices, e := s.Search(ctx, b.Query)
+		choices, e := s.Search(ctx, &b.Query)
 		if e != nil {
 			return nil, nil, e
 		}

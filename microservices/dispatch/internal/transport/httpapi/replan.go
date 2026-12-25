@@ -10,8 +10,12 @@ import (
 )
 
 func planning(mux *http.ServeMux, svc dispatch.Service) {
-	for _, path := range []string{"schedule", "optimize", "cancel", "delay"} {
-		platform.Handle(mux, path, "dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+	for _, path := range []string{"schedule", "optimize", "cancel", "delay", "assign", "release", "admin-schedule"} {
+		role := "dispatcher"
+		if path == "assign" || path == "release" || path == "admin-schedule" {
+			role = "admin"
+		}
+		platform.Handle(mux, path, role, func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 			var c models.Change
 			if !decode(r, &c) || !uuid.MatchString(c.Branch) {
 				fail(400)
@@ -25,7 +29,14 @@ func planning(mux *http.ServeMux, svc dispatch.Service) {
 				fail(400)
 				return
 			}
+			if (path == "assign" || path == "release") && (!uuid.MatchString(c.Order) || !uuid.MatchString(c.From) || c.Version < 1 || path == "assign" && !uuid.MatchString(c.Shift)) {
+				fail(400)
+				return
+			}
 			c.Action = path
+			if path == "admin-schedule" {
+				c.Action = "schedule"
+			}
 			c.Actor = platform.Employee(r.Context()).ID
 			result, e := svc.Replan(r.Context(), c)
 			switch e {

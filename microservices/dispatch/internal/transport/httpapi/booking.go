@@ -26,7 +26,7 @@ func booking(mux *http.ServeMux, svc dispatch.Service) {
 			if path == "book" {
 				target = &b
 			}
-			if !decode(r, target) || !uuid.MatchString(b.Service) || !uuid.MatchString(b.Branch) {
+			if !decode(r, target) || !uuid.MatchString(b.Service) {
 				fail(400)
 				return
 			}
@@ -34,8 +34,8 @@ func booking(mux *http.ServeMux, svc dispatch.Service) {
 			var e error
 			var list []models.Choice
 			if path == "windows" {
-				list, e = svc.Search(r.Context(), b.Query)
-				result = map[string]any{"windows": slots(list)}
+				list, e = svc.Search(r.Context(), &b.Query)
+				result = map[string]any{"windows": slots(list), "branch": b.Branch}
 			} else {
 				if len(b.Key) < 16 || len(b.Key) > 128 || strings.TrimSpace(b.Name) == "" || len(b.Name) > 200 || strings.TrimSpace(b.Contact) == "" || len(b.Contact) > 32 || b.Window.IsZero() {
 					fail(400)

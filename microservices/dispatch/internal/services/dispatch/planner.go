@@ -166,7 +166,7 @@ func solve(ctx context.Context, groups map[time.Time][]models.Choice) ([]models.
 	}
 	return result, nil
 }
-func (s Service) Search(ctx context.Context, q models.Query) ([]models.Choice, error) {
+func (s Service) Search(ctx context.Context, q *models.Query) ([]models.Choice, error) {
 	if q.Days < 1 || q.Days > 5 {
 		return nil, models.Invalid
 	}
@@ -174,7 +174,11 @@ func (s Service) Search(ctx context.Context, q models.Query) ([]models.Choice, e
 	if e != nil {
 		return nil, e
 	}
-	shifts, e := s.Resources.Shifts(ctx, q)
+	q.Branch, e = s.Resources.Nearest(ctx, target, q.Service)
+	if e != nil || q.Branch == "" {
+		return nil, e
+	}
+	shifts, e := s.Resources.Shifts(ctx, *q)
 	if e != nil {
 		return nil, e
 	}

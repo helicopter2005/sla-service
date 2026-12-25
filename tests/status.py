@@ -11,8 +11,9 @@ def create(kind,**body):
 uid=api('login','engineer')['ID']
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 item=create('equipment',name=str(uuid4()),consumable=True)
-srv=create('service',name=str(uuid4()),minutes=30,equipment={item:1})
-eng=create('engineer',name='Test',employee=uid,branch=branch)
+skill=create('skill',name=str(uuid4()))
+srv=create('service',skills=[skill],name=str(uuid4()),minutes=30,equipment={item:1})
+eng=create('engineer',skills=[skill],name='Test',employee=uid,branch=branch)
 try:
  now=datetime.now(timezone.utc)
  shift=create('shift',branch=branch,engineer=eng,start=(now-timedelta(hours=1)).isoformat(),end=(now+timedelta(hours=6)).isoformat(),minutes=0,equipment={item:2})

@@ -3,15 +3,19 @@ package models
 import "time"
 
 type Change struct {
-	Branch string
-	Day    string
-	Shift  string
-	Order  string
-	Until  *time.Time
-	Action string `json:"-"`
-	Actor  string `json:"-"`
+	From    string
+	Version int
+	Branch  string
+	Day     string
+	Shift   string
+	Order   string
+	Until   *time.Time
+	Action  string `json:"-"`
+	Actor   string `json:"-"`
 }
 type Job struct {
+	Manual           bool
+	LockedTo         string `json:"-"`
 	Address, Service string
 	Arrived          *time.Time
 	ID, Status       string

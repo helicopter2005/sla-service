@@ -85,7 +85,7 @@ func network(s models.Route, now time.Time, jobs []models.Job, m roads) vehicle 
 	}
 	arc(-1, -1, p.point, s.Depot, p.at, s.End)
 	for i, j := range jobs {
-		if !p.fits(s, j) || j.Start.Before(p.at) || j.End.After(s.End) {
+		if j.LockedTo != "" && j.LockedTo != s.ID || !p.fits(s, j) || j.Start.Before(p.at) || j.End.After(s.End) {
 			continue
 		}
 		arc(-1, i, p.point, j.Point, p.at, j.Start)
@@ -187,6 +187,19 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 			}
 			points.Visits = append(points.Visits, models.Visit{Point: j.Point})
 			if movable {
+				if j.Manual || c.Action == "assign" || c.Action == "release" {
+					j.LockedTo = v.ID
+				}
+				if (c.Action == "assign" || c.Action == "release") && j.ID == c.Order {
+					if c.From != v.ID || c.Version != v.Version {
+						return result, models.Conflict
+					}
+					found = true
+					j.Manual = c.Action == "assign"
+					if j.Manual {
+						j.LockedTo = c.Shift
+					}
+				}
 				jobs = append(jobs, j)
 			} else {
 				v.Jobs = append(v.Jobs, j)
@@ -232,6 +245,10 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 				continue
 			}
 			j := jobs[k]
+			if j.LockedTo != "" && id != j.LockedTo {
+				return result, unavailable
+			}
+			j.LockedTo = ""
 			j.Travel = m.seconds(p.point, j.Point)
 			if !p.fits(*v, j) || j.Travel < 0 || after(p.at, j.Travel).After(j.Start) || !j.End.After(j.Start) {
 				return result, unavailable

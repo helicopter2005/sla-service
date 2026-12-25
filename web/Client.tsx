@@ -27,7 +27,7 @@ const addresses = ["Фикстура", "Фикстура 2", "Фикстура 3
 export default function Client({ services, branches }: Catalog) {
   const [step, go] = useState(0),
     [service, pick] = useState(services[0]),
-    [branch, choose] = useState(branches[0].id),
+    [branch, choose] = useState(""),
     [address, locate] = useState(addresses[0]);
   const [slots, show] = useState<string[]>([]),
     [selected, select] = useState(""),
@@ -39,7 +39,7 @@ export default function Client({ services, branches }: Catalog) {
     [busy, wait] = useState(false),
     [point, mark] = useState<[number, number]>();
   const request = useRef({ data: "", key: "" });
-  const query = { service: service.id, branch, address, days: 5 };
+  const query = { service: service.id, address, days: 5 };
   const days = [...new Set(slots.map(day))];
   function move(n: number) {
     warn("");
@@ -66,7 +66,7 @@ export default function Client({ services, branches }: Catalog) {
           { address },
         );
         mark([p.longitude, p.latitude]);
-        list((await post<{ windows: string[] }>("windows", query)).windows);
+        const reply=await post<{windows:string[],branch:string}>("windows",query);choose(reply.branch);list(reply.windows);
       } else {
         const body = {
           ...query,
@@ -165,19 +165,6 @@ export default function Client({ services, branches }: Catalog) {
                   );
                 })}
                 <label>
-                  Отделение
-                  <select
-                    value={branch}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
                   Адрес выезда
                   <select
                     value={address}
@@ -199,8 +186,7 @@ export default function Client({ services, branches }: Catalog) {
                 <p>Ближайшие пять дней · время Тюмени</p>
                 {!days.length ? (
                   <p role="status">
-                    На ближайшие дни нет свободных окон. Измените услугу или
-                    отделение.
+                    На ближайшие дни нет свободных окон. Измените услугу или адрес.
                   </p>
                 ) : (
                   <>
@@ -313,7 +299,7 @@ export default function Client({ services, branches }: Catalog) {
             <MapPin />
             <div>
               <small>Адрес</small>
-              <strong>Тюмень, {address}</strong>
+              <strong>Тюмень, {address}</strong><small>{step>0&&branch?branches.find(b=>b.id===branch)?.name:"Отделение определим по адресу"}</small>
             </div>
           </div>
           <div>

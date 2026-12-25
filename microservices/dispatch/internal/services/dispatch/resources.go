@@ -8,6 +8,7 @@ import (
 )
 
 type Resources interface {
+	Nearest(context.Context, models.Point, string) (string, error)
 	Plan(context.Context, string) (json.RawMessage, error)
 	Transition(context.Context, string, models.Event) (bool, error)
 	Schedule(context.Context, models.Change) ([]models.Route, error)

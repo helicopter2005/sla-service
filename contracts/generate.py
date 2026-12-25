@@ -17,12 +17,12 @@ p=dict(latitude=57.1522,longitude=65.5272)
 q=dict(points=[p,dict(latitude=57.16,longitude=65.53)])
 event=dict(eventId='00000000-0000-4000-8000-000000000001',recordedAt=t)
 key='10000000-0000-4000-8000-000000000001'
-query=dict(service=key,branch=key,address='Фикстура',days=5)
-op(1,1,'windows',query,dict(windows=[t]))
+query=dict(service=key,address='Фикстура',days=5)
+op(1,1,'windows',query,dict(windows=[t],branch=key))
 op(1,1,'book',dict(**query,key=key,window=t,name='Тест',contact='demo'),dict(order=key,status='confirmed',window=t))
 for action in ('windows','book'):
  item=spec['paths']['/v1/'+action]['post']
- item['description']='Dispatch. Публичный вызов. UUID отделения и услуги из catalog. Тестовые адреса Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
+ item['description']='Dispatch. Публичный вызов. UUID услуги из catalog. Отделение определяет сервер по адресу. Тестовые адреса Фикстура, Фикстура 2 и Фикстура 3. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
  props=item['requestBody']['content']['application/json']['schema']['properties']
  props['days']=dict(type='integer',minimum=1,maximum=5)
  if action=='book':
@@ -84,4 +84,10 @@ for action in ('status','plan'):
   props=item['requestBody']['content']['application/json']['schema']['properties']
   props['status']['enum']=['en_route','arrived','in_progress','completed']
   props['version']=dict(type='integer',minimum=1)
+for action in ('admin-schedule','assign','release'):
+ payload=dict(branch=uid,day='2027-01-11')
+ if action!='admin-schedule':payload.update(order=uid,version=1,**{'from':uid})
+ if action=='assign':payload['shift']=uid
+ op(1,1,action,payload,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'admin')
+ spec['paths']['/v1/'+action]['post']['description']='Администратор Dispatch. UUID заявки и смен, версия исходного плана. При 409 перечитать admin-schedule. Назначение закрепляет будущий визит, release снимает закрепление.'
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

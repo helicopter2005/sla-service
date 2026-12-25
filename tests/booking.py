@@ -24,7 +24,7 @@ def windows():
  start=time.monotonic()
  data=json.loads(call(1,'v1/windows',data=q))
  print('search ms',round((time.monotonic()-start)*1000))
- assert set(data)=={'windows'}
+ assert set(data)=={'windows','branch'} and data['branch']==branch
  return data['windows']
 slots=windows()
 assert len(slots)==1 and datetime.fromisoformat(slots[0])==tomorrow+timedelta(minutes=30),slots
