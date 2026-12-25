@@ -1,8 +1,11 @@
 """Prepare a fresh OSRM directory from graphs/region.osm.pbf."""
 from pathlib import Path
 import osmium as osm
-import hashlib, json, subprocess, sys, os, tempfile
+import hashlib, json, subprocess, sys, tempfile
 from shapely import from_wkb, Point, Polygon, prepare
+
+if __name__ != '__main__':
+    raise ImportError('Run city_graph.py as a standalone command')
 
 source=Path('graphs/region.osm.pbf')
 folder=Path(tempfile.mkdtemp(prefix='verify-',dir='graphs') if 'verify' in sys.argv else 'graphs/tyumen').resolve()
@@ -85,4 +88,6 @@ if 'verify' in sys.argv:
 if sys.platform=='win32' and 'index' not in sys.argv:
     sys.stdout.flush()
     sys.stderr.flush()
-    os._exit(0)
+    # ExitProcess also waits on DLL teardown. Only end this standalone worker.
+    import _winapi
+    _winapi.TerminateProcess(_winapi.GetCurrentProcess(),0)
