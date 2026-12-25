@@ -3,7 +3,7 @@ from check import call,sql,prefix
 import json,os
 from uuid import uuid4
 
-assert os.getenv('COMPOSE_PROJECT_NAME')=='slaload' and prefix=='87'
+assert os.getenv('COMPOSE_PROJECT_NAME','').split('_')[0]=='slaload' and prefix=='87'
 branch,service=sql('dispatch_db',"select b.id,s.id from branches b,services s where b.name='Load' and s.name='Load'").split('|')
 def report(day,role='dispatcher',expected=200,end=None):
     raw=call(1,'v1/reports',role,expected,{'branch':branch,'from':day,'to':end or day})
