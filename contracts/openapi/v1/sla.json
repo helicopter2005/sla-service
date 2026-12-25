@@ -27,7 +27,7 @@
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Dispatch. Публичный вызов. UUID отделения и услуги из catalog. Только адрес Фикстура. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -171,23 +171,30 @@
                   "service": {
                     "type": "string"
                   },
+                  "branch": {
+                    "type": "string"
+                  },
                   "address": {
                     "type": "string"
                   },
                   "days": {
-                    "type": "number"
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
                   }
                 },
                 "required": [
                   "service",
+                  "branch",
                   "address",
                   "days"
                 ]
               },
               "example": {
-                "service": "demo",
+                "service": "10000000-0000-4000-8000-000000000001",
+                "branch": "10000000-0000-4000-8000-000000000001",
                 "address": "Фикстура",
-                "days": 1
+                "days": 5
               }
             }
           }
@@ -208,7 +215,7 @@
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Dispatch. Публичный вызов. UUID отделения и услуги из catalog. Только адрес Фикстура. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -282,6 +289,12 @@
                   "properties": {
                     "error": {
                       "type": "string"
+                    },
+                    "windows": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -327,16 +340,21 @@
                     },
                     "status": {
                       "type": "string"
+                    },
+                    "window": {
+                      "type": "string"
                     }
                   },
                   "required": [
                     "order",
-                    "status"
+                    "status",
+                    "window"
                   ]
                 },
                 "example": {
-                  "order": "demo",
-                  "status": "simulation"
+                  "order": "10000000-0000-4000-8000-000000000001",
+                  "status": "confirmed",
+                  "window": "2027-01-11T09:00:00+05:00"
                 }
               }
             }
@@ -349,16 +367,29 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "key": {
+                  "service": {
                     "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 16,
+                    "maxLength": 128
                   },
                   "window": {
                     "type": "string"
                   },
-                  "service": {
-                    "type": "string"
-                  },
-                  "address": {
+                  "name": {
                     "type": "string"
                   },
                   "contact": {
@@ -366,18 +397,24 @@
                   }
                 },
                 "required": [
+                  "service",
+                  "branch",
+                  "address",
+                  "days",
                   "key",
                   "window",
-                  "service",
-                  "address",
+                  "name",
                   "contact"
                 ]
               },
               "example": {
-                "key": "demo",
-                "window": "2027-01-11T09:00:00+05:00",
-                "service": "demo",
+                "service": "10000000-0000-4000-8000-000000000001",
+                "branch": "10000000-0000-4000-8000-000000000001",
                 "address": "Фикстура",
+                "days": 5,
+                "key": "10000000-0000-4000-8000-000000000001",
+                "window": "2027-01-11T09:00:00+05:00",
+                "name": "Тест",
                 "contact": "demo"
               }
             }

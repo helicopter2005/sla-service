@@ -6,5 +6,5 @@ foreach ($service in 'auth','dispatch','geo','tracking') {
  go build -o "./bin/$service-service" "./microservices/$service/cmd/app"
  if ($LASTEXITCODE) {throw 'Build failed'}
 }
-docker compose up -d --wait
+docker compose up -d --build --wait
 if ($LASTEXITCODE) {throw 'Compose failed'}

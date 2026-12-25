@@ -14,7 +14,7 @@ v1/position  503
 v1/login engineer 401
 v1/route  400
 v1/windows  200
-v1/book  200
+v1/book  409
 v1/route  200
 v1/matrix  200
 v1/geocode  200
@@ -25,4 +25,7 @@ v1/position  503
 v1/login engineer 200
 v1/candidates dispatcher 200
 v1/issue engineer 403
+v1/catalog  200
+v1/resources admin 200
+v1/create engineer 403
 Production local rejected

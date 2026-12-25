@@ -17,11 +17,12 @@ profiles:
   stage: test
   tags: [isolated-docker-shell]
   script:
-    - export COMPOSE_PROJECT_NAME=sla$CI_JOB_ID
+    - export COMPOSE_PROJECT_NAME=sla_ci_$CI_JOB_ID
     - python3 tests/env.py
-    - docker compose up -d --wait
+    - docker compose up -d --build --wait
     - docker compose run --rm --no-deps --env-from-file .env auth seed
     - python3 tests/check.py
     - python3 tests/resources.py
+    - python3 tests/booking.py
   after_script:
-    - docker compose -p sla$CI_JOB_ID down -v
+    - docker compose -p sla_ci_$CI_JOB_ID down -v

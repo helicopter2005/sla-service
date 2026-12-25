@@ -1,0 +1,26 @@
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/windows  400
+v1/windows  400
+v1/windows  200
+search ms 80
+v1/book  503
+rollback OK
+race [200, 409]
+v1/windows  200
+search ms 30
+idempotency, history, reservation and assignment OK
+OR-Tools minimum and stable tie OK
+v1/create admin 200
+v1/create admin 200
+v1/windows  200
+search ms 82
+v1/create admin 200
+v1/create admin 200
+v1/windows  200
+search ms 96
+Two eligible shifts: minimum extra driving, insertion order and version OK

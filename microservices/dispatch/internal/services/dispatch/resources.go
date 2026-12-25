@@ -7,6 +7,9 @@ import (
 )
 
 type Resources interface {
+	Shifts(context.Context, models.Query) ([]models.Shift, error)
+	Receipt(context.Context, string, string) (*models.Receipt, error)
+	Commit(context.Context, models.Booking, string, models.Choice) (*models.Receipt, error)
 	Catalog(context.Context, bool) (json.RawMessage, error)
 	Create(context.Context, models.Catalog) (string, error)
 	Issue(context.Context, models.Issue) error

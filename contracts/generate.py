@@ -16,8 +16,18 @@ t='2027-01-11T09:00:00+05:00'
 p=dict(latitude=57.1522,longitude=65.5272)
 q=dict(points=[p,dict(latitude=57.16,longitude=65.53)])
 event=dict(eventId='00000000-0000-4000-8000-000000000001',recordedAt=t)
-op(1,1,'windows',dict(service='demo',address='Фикстура',days=1),dict(windows=[t]))
-op(1,1,'book',dict(key='demo',window=t,service='demo',address='Фикстура',contact='demo'),dict(order='demo',status='simulation'))
+key='10000000-0000-4000-8000-000000000001'
+query=dict(service=key,branch=key,address='Фикстура',days=5)
+op(1,1,'windows',query,dict(windows=[t]))
+op(1,1,'book',dict(**query,key=key,window=t,name='Тест',contact='demo'),dict(order=key,status='confirmed',window=t))
+for action in ('windows','book'):
+ item=spec['paths']['/v1/'+action]['post']
+ item['description']='Dispatch. Публичный вызов. UUID отделения и услуги из catalog. Только адрес Фикстура. Начала визитов RFC3339. Поиск повторяемый, бронь повторять с тем же ключом и содержимым. При конфликте окна 409 с массивом windows.'
+ props=item['requestBody']['content']['application/json']['schema']['properties']
+ props['days']=dict(type='integer',minimum=1,maximum=5)
+ if action=='book':
+  props['key']=dict(type='string',minLength=16,maxLength=128)
+  item['responses']['409']['content']['application/json']['schema']['properties']['windows']=schema([t])
 op(2,2,'route',q,dict(routes=[dict(duration=60,distance=500,legs=[dict(duration=60,distance=500)],geometry=dict(type='LineString',coordinates=[[65.5272,57.1522],[65.53,57.16]]))]))
 op(2,2,'matrix',q,dict(durations=[[0,60],[75,0]],distances=[[0,500],[640,0]]))
 op(3,2,'geocode',dict(address='Фикстура'),p)

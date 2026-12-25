@@ -18,7 +18,8 @@ services:
     command: osrm-routed --algorithm mld /data/tyumen.osrm
     networks: [roads]
   dispatch:
-    image: postgres:17-alpine
+    build: ./microservices/dispatch/solver
+    image: sla-dispatch:local
     entrypoint: [/app/dispatch-service]
     volumes: ["./bin:/app:ro", "./microservices/dispatch/migrations:/sql:ro"]
     depends_on:

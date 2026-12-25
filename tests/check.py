@@ -40,6 +40,9 @@ if __name__=='__main__':
   spec=op['post']
   assert spec['operationId'] and '503' in spec['responses']
   example=spec.get('requestBody',{}).get('content',{}).get('application/json',{}).get('example')
+  if path.endswith('/book'):
+   call(1,'v1/book',expected=409,data=example)
+   continue
   if path.endswith('/create'):
    call(1,'v1/create','engineer',403,example)
    continue
