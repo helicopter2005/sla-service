@@ -28,4 +28,9 @@ v1/issue engineer 403
 v1/catalog  200
 v1/resources admin 200
 v1/create engineer 403
+v1/edit engineer 403
+v1/schedule engineer 403
+v1/optimize engineer 403
+v1/cancel engineer 403
+v1/delay engineer 403
 Production local rejected

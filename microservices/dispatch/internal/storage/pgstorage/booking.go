@@ -60,7 +60,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
 func receipt(ctx context.Context, db reader, key, hash string) (*models.Receipt, error) {
 	var out models.Receipt
 	var saved string
-	e := db.QueryRowContext(ctx, "select id,time_window_start,request_hash from orders where booking_key=$1", key).Scan(&out.Order, &out.Window, &saved)
+	e := db.QueryRowContext(ctx, "select id,time_window_start,request_hash,status from orders where booking_key=$1", key).Scan(&out.Order, &out.Window, &saved, &out.Status)
 	if errors.Is(e, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -70,7 +70,7 @@ func receipt(ctx context.Context, db reader, key, hash string) (*models.Receipt,
 	if saved != hash {
 		return nil, models.Reused
 	}
-	out.Status = "confirmed"
+
 	out.Window = out.Window.UTC()
 	return &out, nil
 }

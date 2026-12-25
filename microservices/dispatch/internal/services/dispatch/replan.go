@@ -79,6 +79,10 @@ func network(s models.Route, now time.Time, jobs []models.Job, m roads) vehicle 
 			v.Arcs = append(v.Arcs, [3]int{i, k, n})
 		}
 	}
+	if !s.End.After(now) && len(s.Jobs) == 0 {
+		v.Arcs = append(v.Arcs, [3]int{-1, -1, 0})
+		return v
+	}
 	arc(-1, -1, p.point, s.Depot, p.at, s.End)
 	for i, j := range jobs {
 		if !p.fits(s, j) || j.Start.Before(p.at) || j.End.After(s.End) {
@@ -141,6 +145,9 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 			if !c.Until.After(now) || c.Until.Before(v.Ready) {
 				return result, models.Invalid
 			}
+			if c.Until.After(v.End) {
+				return result, models.Invalid
+			}
 			v.Available = c.Until
 			found = true
 		}
@@ -154,7 +161,7 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 				continue
 			}
 			if c.Action == "delay" && j.ID == c.Order {
-				if movable || j.Status == "completed" || !c.Until.After(j.End) || !c.Until.After(now) {
+				if j.Status != "in_progress" || !c.Until.After(j.End) || !c.Until.After(now) {
 					return result, models.Invalid
 				}
 				j.Forecast = c.Until
@@ -220,6 +227,9 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 			v.Jobs = append(v.Jobs, j)
 			result.Seconds += j.Travel
 			seen++
+		}
+		if len(v.Jobs) == 0 && !v.End.After(now) {
+			continue
 		}
 		back := m.seconds(p.point, v.Depot)
 		if back < 0 || after(p.at, back).After(v.End) {

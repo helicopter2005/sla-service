@@ -22,3 +22,12 @@ v1/schedule dispatcher 200
 Delay reassignment and conflict rollback OK
 v1/cancel dispatcher 200
 Cancellation, author, reserve release and fixed window OK
+v1/cancel dispatcher 400
+v1/cancel dispatcher 200
+Repeat cancellation and empty route OK
+v1/book  200
+v1/book  200
+v1/schedule dispatcher 200
+v1/cancel dispatcher 409
+v1/delay dispatcher 200
+In-progress visit pinned, next reassigned, agreed window unchanged OK
