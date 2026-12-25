@@ -1,4 +1,8 @@
 services:
+  web:
+    build: ./web
+    depends_on: [dispatch, geo, auth]
+    ports: ["127.0.0.1:${PORT_PREFIX:-81}00:80"]
   db:
     image: postgres:17-alpine
     env_file: .env

@@ -1,0 +1,344 @@
+import { useState, useRef, lazy, Suspense } from "react";
+import {
+  Activity,
+  Wrench,
+  Settings2,
+  Check,
+  ArrowRight,
+  ArrowLeft,
+  Clock3,
+  MapPin,
+  CalendarDays,
+  CheckCircle2,
+} from "lucide-react";
+import {
+  post,
+  Problem,
+  clock,
+  day,
+  date,
+  labels,
+  plus,
+  type Catalog,
+} from "./api";
+const Diagram = lazy(() => import("./Map"));
+type Receipt = { order: string; status: string; window: string };
+const addresses = ["Фикстура", "Фикстура 2", "Фикстура 3"];
+export default function Client({ services, branches }: Catalog) {
+  const [step, go] = useState(0),
+    [service, pick] = useState(services[0]),
+    [branch, choose] = useState(branches[0].id),
+    [address, locate] = useState(addresses[0]);
+  const [slots, show] = useState<string[]>([]),
+    [selected, select] = useState(""),
+    [active, setDay] = useState(""),
+    [name, setName] = useState(""),
+    [phone, setPhone] = useState("");
+  const [receipt, finish] = useState<Receipt>(),
+    [error, warn] = useState(""),
+    [busy, wait] = useState(false),
+    [point, mark] = useState<[number, number]>();
+  const request = useRef({ data: "", key: "" });
+  const query = { service: service.id, branch, address, days: 5 };
+  const days = [...new Set(slots.map(day))];
+  function move(n: number) {
+    warn("");
+    go(n);
+    window.scrollTo(0, 0);
+  }
+  function list(w: string[]) {
+    show(w);
+    select("");
+    setDay(w.length ? day(w[0]) : "");
+    move(1);
+  }
+  async function submit() {
+    if (step === 1) {
+      move(2);
+      return;
+    }
+    wait(true);
+    warn("");
+    try {
+      if (step === 0) {
+        const p = await post<{ latitude: number; longitude: number }>(
+          "geocode",
+          { address },
+        );
+        mark([p.longitude, p.latitude]);
+        list((await post<{ windows: string[] }>("windows", query)).windows);
+      } else {
+        const body = {
+          ...query,
+          window: selected,
+          name: name.trim(),
+          contact: phone.trim(),
+        };
+        const data = JSON.stringify(body);
+        if (request.current.data !== data)
+          request.current = { data, key: crypto.randomUUID() };
+        finish(
+          await post<Receipt>("book", { ...body, key: request.current.key }),
+        );
+        move(3);
+      }
+    } catch (e) {
+      if (e instanceof Problem && e.windows) {
+        list(e.windows);
+        warn("Это время уже занято. Выберите другое окно.");
+      } else
+        warn(
+          e instanceof Problem && e.status === 400
+            ? "Не удалось подтвердить адрес или данные. Проверьте ввод."
+            : (e as Error).message,
+        );
+    } finally {
+      wait(false);
+    }
+  }
+  if (receipt)
+    return (
+      <section className="card success">
+        <CheckCircle2 size={54} />
+        <h1>Заявка оформлена</h1>
+        <h2>
+          {labels[receipt.status]} · {date(receipt.window)},{" "}
+          {clock(receipt.window)}
+        </h2>
+        <p>
+          {service.name} · {address}
+        </p>
+        <p>Номер заявки</p>
+        <code>{receipt.order}</code>
+        <a className="primary" href="/">
+          Новая запись
+        </a>
+      </section>
+    );
+  return (
+    <div className="client">
+      <div className="eyebrow">Сервисный центр · Тестовый стенд</div>
+      <h1>Вызов инженера</h1>
+      <div className="steps">
+        {["Услуга и адрес", "Дата и время", "Контакты"].map((s, i) => (
+          <div key={s} className={i <= step ? "current" : ""}>
+            <b>{i < step ? <Check /> : i + 1}</b>
+            {s}
+          </div>
+        ))}
+      </div>
+      <div className="columns">
+        <form
+          className="card form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <fieldset disabled={busy}>
+            {step === 0 ? (
+              <>
+                <h2>Какая услуга нужна?</h2>
+                {services.map((s) => {
+                  const Icon = s.name.includes("Диаг")
+                    ? Activity
+                    : s.name.includes("Устан")
+                      ? Wrench
+                      : Settings2;
+                  return (
+                    <button
+                      type="button"
+                      className={
+                        "option " + (service.id === s.id ? "chosen" : "")
+                      }
+                      aria-pressed={service.id === s.id}
+                      key={s.id}
+                      onClick={() => pick(s)}
+                    >
+                      <i>
+                        <Icon />
+                      </i>
+                      <strong>{s.name}</strong>
+                      <small>{s.minutes} мин</small>
+                      <span className="radio" />
+                    </button>
+                  );
+                })}
+                <label>
+                  Отделение
+                  <select
+                    value={branch}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Адрес выезда
+                  <select
+                    value={address}
+                    onChange={(e) => {
+                      locate(e.target.value);
+                      mark(undefined);
+                    }}
+                  >
+                    {addresses.map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </select>
+                </label>
+                <small>Доступны только контрольные адреса Тюмени.</small>
+              </>
+            ) : step === 1 ? (
+              <>
+                <h2>Когда вам удобно?</h2>
+                <p>Ближайшие пять дней · время Тюмени</p>
+                {!days.length ? (
+                  <p role="status">
+                    На ближайшие дни нет свободных окон. Измените услугу или
+                    отделение.
+                  </p>
+                ) : (
+                  <>
+                    <div className="tabs">
+                      {days.map((d) => (
+                        <button
+                          type="button"
+                          key={d}
+                          className={active === d ? "chosen" : ""}
+                          onClick={() => {
+                            setDay(d);
+                            select("");
+                          }}
+                        >
+                          {date(d)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="times">
+                      {slots
+                        .filter((t) => day(t) === active)
+                        .map((t) => (
+                          <button
+                            type="button"
+                            key={t}
+                            className={selected === t ? "chosen" : ""}
+                            onClick={() => select(t)}
+                          >
+                            {clock(t)}
+                          </button>
+                        ))}
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <h2>Как с вами связаться?</h2>
+                <p>Для испытаний используйте вымышленные данные.</p>
+                <label>
+                  Имя
+                  <input
+                    required
+                    maxLength={100}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoComplete="off"
+                    placeholder="Ваше имя"
+                  />
+                </label>
+                <label>
+                  Телефон
+                  <input
+                    type="tel"
+                    required
+                    maxLength={32}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+7 000 000-00-00"
+                    autoComplete="off"
+                  />
+                </label>
+                <small>Укажите не менее 10 цифр.</small>
+              </>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className="actions">
+              {step > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (step === 1) select("");
+                    move(step - 1);
+                  }}
+                >
+                  <ArrowLeft />
+                  Назад
+                </button>
+              )}
+              <button
+                className="primary"
+                disabled={
+                  busy ||
+                  (step === 1 && !selected) ||
+                  (step === 2 &&
+                    (!name.trim() ||
+                      !/^\+?[\d ()-]+$/.test(phone) ||
+                      phone.replace(/\D/g, "").length < 10))
+                }
+              >
+                {busy
+                  ? "Подождите…"
+                  : ["Найти время", "Продолжить", "Подтвердить запись"][step]}
+                <ArrowRight />
+              </button>
+            </div>
+          </fieldset>
+        </form>
+        <aside className="card summary">
+          <h2>Ваш визит</h2>
+          <div>
+            <Clock3 />
+            <div>
+              <small>Услуга</small>
+              <strong>{service.name}</strong>
+              <small>{service.minutes} мин</small>
+            </div>
+          </div>
+          <div>
+            <MapPin />
+            <div>
+              <small>Адрес</small>
+              <strong>Тюмень, {address}</strong>
+            </div>
+          </div>
+          <div>
+            <CalendarDays />
+            <div>
+              <small>Дата и время</small>
+              <strong>
+                {selected
+                  ? date(selected) +
+                    " · " +
+                    clock(selected) +
+                    " – " +
+                    clock(plus(selected, service.minutes))
+                  : "Ещё не выбраны"}
+              </strong>
+            </div>
+          </div>
+          {point && (
+            <Suspense fallback={null}>
+              <Diagram point={point} />
+            </Suspense>
+          )}
+          <p>Время закрепится за вами после подтверждения записи.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

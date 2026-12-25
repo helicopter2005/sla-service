@@ -39,3 +39,7 @@ tracking_db|processed_events|- `PK NN event_id : UUID`<br>- `NN processed_at : T
 ## ИСР 3.3 • ADR 004
 
 [Миграция 004](../microservices/dispatch/migrations/004.sql) добавляет доступность смены available_after и прогноз окончания работы forecast_end. Оба поля допускают NULL. Изменение прогноза не меняет orders.time_window_start и orders.time_window_end. Для отмены используется существующая история статусов.
+
+## ИСР 3.3–3.5 • ADR 005
+
+[Поля идентичности и истории](../microservices/dispatch/migrations/005.sql) добавлены в существующие таблицы. Историческое received_at оставлено неизвестным. Проверка — [статусы K4](status.md).

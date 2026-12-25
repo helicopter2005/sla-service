@@ -19,7 +19,7 @@ v1/route  200
 v1/matrix  200
 v1/geocode  200
 v1/plan engineer 200
-v1/status engineer 200
+v1/status engineer 403
 v1/gps engineer 200
 v1/position  503
 v1/login engineer 200
