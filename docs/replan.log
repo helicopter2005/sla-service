@@ -1,0 +1,24 @@
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/create admin 200
+v1/edit admin 200
+v1/edit admin 400
+v1/edit admin 400
+v1/create admin 200
+v1/create admin 200
+v1/book  200
+v1/create admin 200
+v1/create admin 200
+v1/book  200
+v1/edit admin 409
+v1/schedule dispatcher 200
+v1/optimize dispatcher 200
+Global consolidation OK, travel seconds 452
+v1/delay dispatcher 200
+v1/schedule dispatcher 200
+v1/delay dispatcher 409
+v1/schedule dispatcher 200
+Delay reassignment and conflict rollback OK
+v1/cancel dispatcher 200
+Cancellation, author, reserve release and fixed window OK

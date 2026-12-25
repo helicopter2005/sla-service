@@ -43,8 +43,8 @@ if __name__=='__main__':
   if path.endswith('/book'):
    call(1,'v1/book',expected=409,data=example)
    continue
-  if path.endswith('/create'):
-   call(1,'v1/create','engineer',403,example)
+  if path.endswith(('/create','/edit','/optimize','/cancel','/delay','/schedule')):
+   call(1,path[1:],'engineer',403,example)
    continue
   if path.endswith('/issue'):
    call(1,'v1/issue','engineer',403,example)

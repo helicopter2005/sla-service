@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 )
@@ -58,4 +59,9 @@ type Catalog struct {
 	Consumable bool           `json:"consumable"`
 	Skills     []string       `json:"skills"`
 	Equipment  map[string]int `json:"equipment"`
+}
+type Edit struct {
+	Kind    string
+	ID      string
+	Changes map[string]json.RawMessage
 }

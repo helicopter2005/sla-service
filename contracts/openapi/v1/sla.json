@@ -2948,6 +2948,1078 @@
           }
         }
       }
+    },
+    "/v1/edit": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "edit",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "admin",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Dispatch. Администратор. Частичное изменение справочника по UUID. Повтор устанавливает те же значения. 409 при влиянии на действующий план.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                },
+                "example": {
+                  "id": "10000000-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "minProperties": 1
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "changes"
+                ]
+              },
+              "example": {
+                "kind": "service",
+                "id": "10000000-0000-4000-8000-000000000001",
+                "changes": {
+                  "minutes": 45
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/schedule": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "schedule",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ID": {
+                            "type": "string"
+                          },
+                          "Engineer": {
+                            "type": "string"
+                          },
+                          "Version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ID",
+                          "Engineer",
+                          "Version"
+                        ]
+                      }
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "moved": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "routes",
+                    "seconds",
+                    "moved"
+                  ]
+                },
+                "example": {
+                  "status": "current",
+                  "routes": [
+                    {
+                      "ID": "10000000-0000-4000-8000-000000000001",
+                      "Engineer": "10000000-0000-4000-8000-000000000001",
+                      "Version": 1
+                    }
+                  ],
+                  "seconds": 0,
+                  "moved": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branch",
+                  "day"
+                ]
+              },
+              "example": {
+                "branch": "10000000-0000-4000-8000-000000000001",
+                "day": "2027-01-11"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/optimize": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "optimize",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ID": {
+                            "type": "string"
+                          },
+                          "Engineer": {
+                            "type": "string"
+                          },
+                          "Version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ID",
+                          "Engineer",
+                          "Version"
+                        ]
+                      }
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "moved": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "routes",
+                    "seconds",
+                    "moved"
+                  ]
+                },
+                "example": {
+                  "status": "current",
+                  "routes": [
+                    {
+                      "ID": "10000000-0000-4000-8000-000000000001",
+                      "Engineer": "10000000-0000-4000-8000-000000000001",
+                      "Version": 1
+                    }
+                  ],
+                  "seconds": 0,
+                  "moved": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branch",
+                  "day"
+                ]
+              },
+              "example": {
+                "branch": "10000000-0000-4000-8000-000000000001",
+                "day": "2027-01-11"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cancel": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "cancel",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ID": {
+                            "type": "string"
+                          },
+                          "Engineer": {
+                            "type": "string"
+                          },
+                          "Version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ID",
+                          "Engineer",
+                          "Version"
+                        ]
+                      }
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "moved": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "routes",
+                    "seconds",
+                    "moved"
+                  ]
+                },
+                "example": {
+                  "status": "current",
+                  "routes": [
+                    {
+                      "ID": "10000000-0000-4000-8000-000000000001",
+                      "Engineer": "10000000-0000-4000-8000-000000000001",
+                      "Version": 1
+                    }
+                  ],
+                  "seconds": 0,
+                  "moved": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branch",
+                  "day",
+                  "order"
+                ]
+              },
+              "example": {
+                "branch": "10000000-0000-4000-8000-000000000001",
+                "day": "2027-01-11",
+                "order": "10000000-0000-4000-8000-000000000001"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/delay": {
+      "post": {
+        "tags": [
+          "K1"
+        ],
+        "operationId": "delay",
+        "servers": [
+          {
+            "url": "http://127.0.0.1:8101"
+          }
+        ],
+        "x-port": 1,
+        "x-role": "dispatcher",
+        "security": [
+          {
+            "employee": []
+          }
+        ],
+        "description": "Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.",
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Bad Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Forbidden"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Conflict"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                },
+                "example": {
+                  "error": "Service Unavailable"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Мок или результат адаптера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ID": {
+                            "type": "string"
+                          },
+                          "Engineer": {
+                            "type": "string"
+                          },
+                          "Version": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "ID",
+                          "Engineer",
+                          "Version"
+                        ]
+                      }
+                    },
+                    "seconds": {
+                      "type": "number"
+                    },
+                    "moved": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "routes",
+                    "seconds",
+                    "moved"
+                  ]
+                },
+                "example": {
+                  "status": "current",
+                  "routes": [
+                    {
+                      "ID": "10000000-0000-4000-8000-000000000001",
+                      "Engineer": "10000000-0000-4000-8000-000000000001",
+                      "Version": 1
+                    }
+                  ],
+                  "seconds": 0,
+                  "moved": 0
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "type": "string"
+                  },
+                  "day": {
+                    "type": "string"
+                  },
+                  "shift": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "branch",
+                  "day",
+                  "until"
+                ],
+                "oneOf": [
+                  {
+                    "required": [
+                      "shift"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "order"
+                    ]
+                  }
+                ]
+              },
+              "example": {
+                "branch": "10000000-0000-4000-8000-000000000001",
+                "day": "2027-01-11",
+                "shift": "10000000-0000-4000-8000-000000000001",
+                "until": "2027-01-11T09:00:00+05:00"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

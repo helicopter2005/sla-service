@@ -59,4 +59,20 @@ body['properties']['kind']['enum']=['branch','skill','equipment','service','engi
 body['properties']['equipment']=dict(type='object',additionalProperties=dict(type='integer'))
 for path in ('create','resources','catalog'):
  spec['paths']['/v1/'+path]['post']['description']='Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.'
+op(1,1,'edit',dict(kind='service',id=uid,changes=dict(minutes=45)),dict(id=uid),'admin')
+item=spec['paths']['/v1/edit']['post']
+item['description']='Dispatch. Администратор. Частичное изменение справочника по UUID. Повтор устанавливает те же значения. 409 при влиянии на действующий план.'
+item['requestBody']['content']['application/json']['schema']['properties']['changes']=dict(type='object',minProperties=1)
+for action in ('schedule','optimize','cancel','delay'):
+ request=dict(branch=uid,day='2027-01-11')
+ if action=='cancel':request.update(order=uid)
+ if action=='delay':request.update(shift=uid,until=t)
+ op(1,1,action,request,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'dispatcher')
+ item=spec['paths']['/v1/'+action]['post']
+ item['description']='Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.'
+ if action=='delay':
+  req=item['requestBody']['content']['application/json']['schema']
+  req['properties']['order']=dict(type='string')
+  req['required'].remove('shift')
+  req['oneOf']=[dict(required=['shift']),dict(required=['order'])]
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

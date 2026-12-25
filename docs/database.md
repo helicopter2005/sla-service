@@ -35,3 +35,7 @@ tracking_db|processed_events|- `PK NN event_id : UUID`<br>- `NN processed_at : T
 ## ИСР 3.2 • ADR 003
 
 [Изменения orders, plan_items и истории](../microservices/dispatch/migrations/003.sql) обеспечивают безопасный повтор и перенумерацию при вставке. Поля ключа и SHA-256 запроса допускают NULL для исторических записей. Существующие дубли позиций требуют ручной сверки до применения. См. [проверки](booking.log).
+
+## ИСР 3.3 • ADR 004
+
+[Миграция 004](../microservices/dispatch/migrations/004.sql) добавляет доступность смены available_after и прогноз окончания работы forecast_end. Оба поля допускают NULL. Изменение прогноза не меняет orders.time_window_start и orders.time_window_end. Для отмены используется существующая история статусов.

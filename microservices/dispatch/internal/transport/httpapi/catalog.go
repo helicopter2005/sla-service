@@ -8,6 +8,7 @@ import (
 	"sla/microservices/dispatch/internal/models"
 	"sla/microservices/dispatch/internal/services/dispatch"
 	"strings"
+	"time"
 )
 
 func catalog(mux *http.ServeMux, svc dispatch.Service) {
@@ -21,6 +22,38 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 			w.Write(out)
 		})
 	}
+	platform.Handle(mux, "edit", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+		var in models.Edit
+		if !decode(r, &in) || !uuid.MatchString(in.ID) {
+			fail(400)
+			return
+		}
+		for k, v := range in.Changes {
+			if k == "name" || k == "address" || k == "start" || k == "end" {
+				var s string
+				if json.Unmarshal(v, &s) != nil || strings.TrimSpace(s) == "" {
+					fail(400)
+					return
+				}
+				if k == "start" || k == "end" {
+					if _, e := time.Parse(time.RFC3339, s); e != nil {
+						fail(400)
+						return
+					}
+				}
+			}
+		}
+		switch e := svc.Resources.Edit(r.Context(), in); e {
+		case models.Invalid:
+			fail(400)
+		case models.Conflict:
+			fail(409)
+		case nil:
+			json.NewEncoder(w).Encode(map[string]string{"id": in.ID})
+		default:
+			fail(503)
+		}
+	})
 	platform.Handle(mux, "create", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var c models.Catalog
 		if !decode(r, &c) || c.Kind != "shift" && strings.TrimSpace(c.Name) == "" || c.Kind == "branch" && (strings.TrimSpace(c.Address) == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180) || c.Kind == "shift" && (c.Start.IsZero() || !c.Start.Before(c.End)) || c.Minutes < 0 || c.Minutes > 1440 {

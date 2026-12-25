@@ -16,6 +16,10 @@ type Identity struct {
 	Role string
 }
 
+type employeeKey struct{}
+
+func Employee(ctx context.Context) Identity { id, _ := ctx.Value(employeeKey{}).(Identity); return id }
+
 var client = &http.Client{Timeout: 4 * time.Second}
 
 func Mux(db *sql.DB) *http.ServeMux {
@@ -54,6 +58,7 @@ func Handle(mux *http.ServeMux, path, role string, h func(http.ResponseWriter, *
 				fail(403)
 				return
 			}
+			r = r.WithContext(context.WithValue(r.Context(), employeeKey{}, id))
 		}
 		h(w, r, fail)
 	})

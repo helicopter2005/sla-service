@@ -1,0 +1,117 @@
+package pgstorage
+
+import (
+	"context"
+	"encoding/json"
+	"reflect"
+	"sla/microservices/dispatch/internal/models"
+	"time"
+)
+
+func (r Resources) Schedule(ctx context.Context, c models.Change) ([]models.Route, error) {
+	return schedule(ctx, r.DB, c)
+}
+func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, error) {
+	rows, e := db.QueryContext(ctx, `
+ select s.id,s.courier_id,coalesce(p.version,0),b.latitude,b.longitude,
+ coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',s.end_at,s.available_after,
+ (select coalesce(json_agg(k.skill_id order by k.skill_id),'[]') from courier_skills k where k.courier_id=s.courier_id),
+ (select coalesce(json_object_agg(st.equipment_id,case when s.status='active' then st.issued_quantity-st.used_quantity-st.returned_quantity else coalesce(st.planned_quantity,0) end),'{}') from shift_equipment st where st.shift_id=s.id),
+ (select coalesce(json_agg(json_build_object(
+ 'ID',o.id,'Status',o.status,'Start',i.planned_start_at,'End',i.planned_end_at,'Forecast',i.forecast_end,
+ 'Latitude',a.latitude,'Longitude',a.longitude,'previous',s.id,'Travel',i.travel_seconds,
+ 'Skills',(select json_agg(k.skill_id order by k.skill_id) from service_required_skills k where k.service_id=o.service_id),
+ 'Consume',(select json_object_agg(k.equipment_id,k.quantity) from service_equipment k join equipment e on e.id=k.equipment_id where e.is_consumable and k.service_id=o.service_id),
+ 'Tools',(select json_object_agg(k.equipment_id,k.quantity) from service_equipment k join equipment e on e.id=k.equipment_id where not e.is_consumable and k.service_id=o.service_id)
+ ) order by i.sequence),'[]') from plan_items i join orders o on o.id=i.order_id join order_addresses a on a.order_id=o.id where i.plan_id=p.id)
+ from courier_shifts s join branches b on b.id=s.branch_id and b.is_active
+ join couriers eng on eng.id=s.courier_id and eng.is_active and eng.branch_id=b.id
+ left join courier_plans p on p.shift_id=s.id
+ where s.branch_id=$1 and (s.start_at at time zone b.timezone)::date=$2::date and s.status in ('planned','active') order by s.id`, c.Branch, c.Day)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	list := []models.Route{}
+	for rows.Next() {
+		var s models.Route
+		var skills, cap, jobs []byte
+		if e = rows.Scan(&s.ID, &s.Engineer, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &s.Ready, &s.End, &s.Available, &skills, &cap, &jobs); e != nil {
+			return nil, e
+		}
+		for _, v := range []struct {
+			data   []byte
+			target any
+		}{{skills, &s.Skills}, {cap, &s.Capacity}, {jobs, &s.Jobs}} {
+			if e = json.Unmarshal(v.data, v.target); e != nil {
+				return nil, e
+			}
+		}
+		list = append(list, s)
+	}
+	return list, rows.Err()
+}
+func (r Resources) Apply(ctx context.Context, c models.Change, old, next []models.Route, asof time.Time) error {
+	tx, e := r.DB.BeginTx(ctx, nil)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	// No network calls or solver execution inside the critical section.
+	if _, e = tx.ExecContext(ctx, "lock table courier_shifts in exclusive mode"); e != nil {
+		return e
+	}
+	current, e := schedule(ctx, tx, c)
+	if e != nil {
+		return e
+	}
+	if !reflect.DeepEqual(old, current) {
+		return models.Conflict
+	}
+	for _, s := range current {
+		for _, j := range s.Jobs {
+			if j.Start.After(asof) && !j.Start.After(time.Now()) {
+				return models.Conflict
+			}
+		}
+	}
+	exec := func(q string, args ...any) {
+		if e == nil {
+			_, e = tx.ExecContext(ctx, q, args...)
+		}
+	}
+	if c.Action == "cancel" {
+		exec("delete from plan_items where order_id=$1", c.Order)
+		exec("insert into order_status_history(order_id,old_status,new_status,changed_by,changed_at) select id,status,'cancelled',$2,now() from orders where id=$1", c.Order, c.Actor)
+		exec("update orders set status='cancelled',updated_at=now() where id=$1", c.Order)
+	}
+	for i := range next {
+		s := &next[i]
+		if reflect.DeepEqual(s.Jobs, old[i].Jobs) && reflect.DeepEqual(s.Available, old[i].Available) {
+			continue
+		}
+		exec("update courier_shifts set available_after=$2 where id=$1", s.ID, s.Available)
+		exec("insert into courier_plans values(gen_random_uuid(),$1,1,now(),now()) on conflict(shift_id) do update set version=courier_plans.version+1,updated_at=now()", s.ID)
+		s.Version++
+		stock := map[string]int{}
+		for pos, j := range s.Jobs {
+			exec("update plan_items set plan_id=(select id from courier_plans where shift_id=$1),sequence=$2,travel_seconds=$3,forecast_end=$4 where order_id=$5", s.ID, pos+1, j.Travel, j.Forecast, j.ID)
+			if j.Status == "completed" {
+				continue
+			}
+			for k, n := range j.Consume {
+				stock[k] += n
+			}
+			for k, n := range j.Tools {
+				stock[k] = max(stock[k], n)
+			}
+		}
+		for k := range s.Capacity {
+			exec("update shift_equipment set reserved_quantity=$3 where shift_id=$1 and equipment_id=$2", s.ID, k, stock[k])
+		}
+	}
+	if e != nil {
+		return e
+	}
+	return tx.Commit()
+}

@@ -77,11 +77,11 @@ func (r Resources) Candidates(ctx context.Context, in models.Search) ([]models.C
  left join equipment eq on eq.id=req.equipment_id
  left join shift_equipment st on st.equipment_id=eq.id and st.shift_id=s.id
  where b.id=$1 and s.status in ('planned','active') and $3::timestamptz>=now()
- and $3>=coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute'
+ and (s.available_after is null or s.available_after<=$3) and $3>=coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute'
  and $3+v.duration_minutes*interval '1 minute'<=s.end_at
  and not exists(select 1 from service_required_skills k where k.service_id=v.id and not exists(
  select 1 from courier_skills cs where cs.courier_id=c.id and cs.skill_id=k.skill_id))
- and not exists(select 1 from plan_items i where i.plan_id=p.id and i.planned_end_at>$3
+ and not exists(select 1 from plan_items i where i.plan_id=p.id and coalesce(i.forecast_end,i.planned_end_at)>$3
  and i.planned_start_at<$3+v.duration_minutes*interval '1 minute')
  order by s.id`, in.Branch, in.Service, in.At)
 	if e != nil {

@@ -1,0 +1,239 @@
+package dispatch
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"maps"
+	"os/exec"
+	"sla/microservices/dispatch/internal/models"
+	"slices"
+	"sort"
+	"time"
+)
+
+type vehicle struct {
+	ID       string         `json:"id"`
+	Eligible []int          `json:"eligible"`
+	Arcs     [][3]int       `json:"arcs"`
+	Capacity map[string]int `json:"capacity"`
+}
+type cursor struct {
+	at    time.Time
+	point models.Point
+	stock map[string]int
+}
+
+func (p *cursor) fits(s models.Route, j models.Job) bool {
+	for _, skill := range j.Skills {
+		if !slices.Contains(s.Skills, skill) {
+			return false
+		}
+	}
+	for k, n := range j.Consume {
+		if p.stock[k] < n {
+			return false
+		}
+	}
+	for k, n := range j.Tools {
+		if p.stock[k] < n {
+			return false
+		}
+	}
+	return true
+}
+func (p *cursor) use(j models.Job) {
+	for k, n := range j.Consume {
+		p.stock[k] -= n
+	}
+}
+func latest(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}
+func start(s models.Route, now time.Time) cursor {
+	p := cursor{at: latest(s.Ready, now), point: s.Depot, stock: maps.Clone(s.Capacity)}
+	for _, j := range s.Jobs {
+		p.point = j.Point
+		p.at = latest(p.at, j.End)
+		if j.Forecast != nil {
+			p.at = latest(p.at, *j.Forecast)
+		}
+		if j.Status != "completed" {
+			p.use(j)
+		}
+	}
+	if s.Available != nil {
+		p.at = latest(p.at, *s.Available)
+	}
+	return p
+}
+func network(s models.Route, now time.Time, jobs []models.Job, m roads) vehicle {
+	p := start(s, now)
+	v := vehicle{ID: s.ID, Eligible: []int{}, Arcs: [][3]int{}, Capacity: p.stock}
+	arc := func(i, k int, a, b models.Point, t, limit time.Time) {
+		n := m.seconds(a, b)
+		if n >= 0 && !after(t, n).After(limit) {
+			v.Arcs = append(v.Arcs, [3]int{i, k, n})
+		}
+	}
+	arc(-1, -1, p.point, s.Depot, p.at, s.End)
+	for i, j := range jobs {
+		if !p.fits(s, j) || j.Start.Before(p.at) || j.End.After(s.End) {
+			continue
+		}
+		arc(-1, i, p.point, j.Point, p.at, j.Start)
+		arc(i, -1, j.Point, s.Depot, j.End, s.End)
+		for _, k := range v.Eligible {
+			a := jobs[k]
+			arc(k, i, a.Point, j.Point, a.End, j.Start)
+		}
+		v.Eligible = append(v.Eligible, i)
+	}
+	return v
+}
+func global(ctx context.Context, jobs []models.Job, vehicles []vehicle) (string, []string, error) {
+	var answer struct {
+		Status      string
+		Assignments []string
+	}
+	body, e := json.Marshal(map[string]any{"jobs": jobs, "vehicles": vehicles})
+	if e != nil {
+		return "", nil, e
+	}
+	cmd := exec.CommandContext(ctx, "python", "/global_plan.py")
+	cmd.Stdin = bytes.NewReader(body)
+	raw, e := cmd.Output()
+	if e != nil {
+		return "", nil, e
+	}
+	if json.Unmarshal(raw, &answer) != nil {
+		return "", nil, unavailable
+	}
+	if answer.Status == "INFEASIBLE" {
+		return answer.Status, nil, models.Conflict
+	}
+	if len(answer.Assignments) != len(jobs) || (answer.Status != "OPTIMAL" && answer.Status != "FEASIBLE") {
+		return "", nil, unavailable
+	}
+	return answer.Status, answer.Assignments, nil
+}
+func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, error) {
+	old, e := s.Resources.Schedule(ctx, c)
+	result := models.Revision{Routes: old, Status: "current"}
+	if e != nil || c.Action == "schedule" {
+		return result, e
+	}
+	if len(old) == 0 {
+		return result, models.Invalid
+	}
+	now := time.Now()
+	routes := slices.Clone(old)
+	jobs := []models.Job{}
+	found := c.Action == "optimize"
+	points := models.Shift{Depot: old[0].Depot}
+	for i := range routes {
+		v := &routes[i]
+		v.Jobs = []models.Job{}
+		if c.Action == "delay" && c.Shift == v.ID {
+			if !c.Until.After(now) || c.Until.Before(v.Ready) {
+				return result, models.Invalid
+			}
+			v.Available = c.Until
+			found = true
+		}
+		for _, j := range old[i].Jobs {
+			movable := j.Status == "confirmed" && j.Start.After(now) && j.Forecast == nil
+			if c.Action == "cancel" && j.ID == c.Order {
+				if !movable {
+					return result, models.Conflict
+				}
+				found = true
+				continue
+			}
+			if c.Action == "delay" && j.ID == c.Order {
+				if movable || j.Status == "completed" || !c.Until.After(j.End) || !c.Until.After(now) {
+					return result, models.Invalid
+				}
+				j.Forecast = c.Until
+				found = true
+			}
+			points.Visits = append(points.Visits, models.Visit{Point: j.Point})
+			if movable {
+				jobs = append(jobs, j)
+			} else {
+				v.Jobs = append(v.Jobs, j)
+			}
+		}
+	}
+	if !found {
+		return result, models.Invalid
+	}
+	sort.Slice(jobs, func(i, j int) bool {
+		if jobs[i].Start.Equal(jobs[j].Start) {
+			return jobs[i].ID < jobs[j].ID
+		}
+		return jobs[i].Start.Before(jobs[j].Start)
+	})
+	m := roads{}
+	if e = m.load(ctx, points, points.Depot); e != nil {
+		return result, e
+	}
+	fleet := []vehicle{}
+	for _, v := range routes {
+		fleet = append(fleet, network(v, now, jobs, m))
+	}
+	status, ids, e := global(ctx, jobs, fleet)
+	if e == models.Conflict {
+		result.Status = "conflict"
+		result.Conflict = "Нельзя сохранить все окна и возврат в смену. Добавьте смену с нужными навыками и комплектом или согласуйте перенос."
+		for _, j := range jobs {
+			result.Notify = append(result.Notify, j.ID)
+		}
+		return result, e
+	}
+	if e != nil {
+		return result, e
+	}
+	// Revalidate the solver result using the actual sequence and remaining quantities.
+	seen := 0
+	for i := range routes {
+		v := &routes[i]
+		p := start(*v, now)
+		for k, id := range ids {
+			if id != v.ID {
+				continue
+			}
+			j := jobs[k]
+			j.Travel = m.seconds(p.point, j.Point)
+			if !p.fits(*v, j) || j.Travel < 0 || after(p.at, j.Travel).After(j.Start) || !j.End.After(j.Start) {
+				return result, unavailable
+			}
+			p.use(j)
+			p.at = j.End
+			p.point = j.Point
+			if j.Previous != v.ID {
+				result.Moved++
+			}
+			v.Jobs = append(v.Jobs, j)
+			result.Seconds += j.Travel
+			seen++
+		}
+		back := m.seconds(p.point, v.Depot)
+		if back < 0 || after(p.at, back).After(v.End) {
+			return result, unavailable
+		}
+		result.Seconds += back
+	}
+	if seen != len(jobs) {
+		return result, unavailable
+	}
+	if e = s.Resources.Apply(ctx, c, old, routes, now); e != nil {
+		return result, e
+	}
+	result.Status = status
+	result.Routes = routes
+	return result, nil
+}

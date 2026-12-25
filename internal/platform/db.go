@@ -19,7 +19,7 @@ func Open(name string) *sql.DB {
 	}
 	steps := []string{"001"}
 	if name == "dispatch" {
-		steps = append(steps, "002", "003")
+		steps = append(steps, "002", "003", "004")
 	}
 	start := 0
 	if version != "" && version != "standard public schema" {

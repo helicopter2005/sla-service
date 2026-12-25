@@ -22,7 +22,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
 	rows, e := db.QueryContext(ctx, `
  select s.id,b.timezone,coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',
  s.end_at,v.duration_minutes,coalesce(p.version,0),b.latitude,b.longitude,
- coalesce((select json_agg(json_build_object('Start',i.planned_start_at,'End',i.planned_end_at,
+ coalesce((select json_agg(json_build_object('Start',i.planned_start_at,'End',coalesce(i.forecast_end,i.planned_end_at),
  'Latitude',a.latitude,'Longitude',a.longitude) order by i.sequence)
  from plan_items i join order_addresses a on a.order_id=i.order_id where i.plan_id=p.id),'[]')
  from courier_shifts s join branches b on b.id=s.branch_id and b.is_active
@@ -30,7 +30,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
  join services v on v.id=$2 and v.is_active
  left join courier_plans p on p.shift_id=s.id
  where b.id=$1 and ($4='' or s.id::text=$4) and s.status in ('planned','active')
- and s.end_at>now() and s.start_at<(((now() at time zone b.timezone)::date+$3::int)::timestamp at time zone b.timezone)
+ and (s.available_after is null or s.available_after<=now()) and s.end_at>now() and s.start_at<(((now() at time zone b.timezone)::date+$3::int)::timestamp at time zone b.timezone)
  and not exists(select from service_required_skills k where k.service_id=v.id and not exists(
  select from courier_skills cs where cs.courier_id=c.id and cs.skill_id=k.skill_id))
  and not exists(select from service_equipment req join equipment eq on eq.id=req.equipment_id

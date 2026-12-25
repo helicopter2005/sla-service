@@ -4,9 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"sla/microservices/dispatch/internal/models"
+	"time"
 )
 
 type Resources interface {
+	Schedule(context.Context, models.Change) ([]models.Route, error)
+	Apply(context.Context, models.Change, []models.Route, []models.Route, time.Time) error
+	Edit(context.Context, models.Edit) error
 	Shifts(context.Context, models.Query) ([]models.Shift, error)
 	Receipt(context.Context, string, string) (*models.Receipt, error)
 	Commit(context.Context, models.Booking, string, models.Choice) (*models.Receipt, error)
