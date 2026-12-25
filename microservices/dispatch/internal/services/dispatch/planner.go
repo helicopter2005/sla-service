@@ -72,15 +72,21 @@ func (m roads) load(ctx context.Context, s models.Shift, target models.Point) er
 			return unavailable
 		}
 		for j, v := range row {
-			n := -1
-			if v != nil && *v >= 0 {
-				n = int(math.Ceil(*v))
-			}
-			m[edge{points[i], points[j]}] = n
+			m[edge{points[i], points[j]}] = plannedSeconds(v)
 		}
 	}
 	return nil
 }
+
+// Apply the dispatch policy once at the raw matrix boundary, before rounding.
+func plannedSeconds(raw *float64) int {
+	if raw == nil || *raw < 0 {
+		return -1
+	}
+	const travelFactor = 1.8
+	return int(math.Ceil(*raw * travelFactor))
+}
+
 func after(t time.Time, n int) time.Time { return t.Add(time.Duration(n) * time.Second) }
 
 // Check the entire itinerary independently of the insertion cost.
