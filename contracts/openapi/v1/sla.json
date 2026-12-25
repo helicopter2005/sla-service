@@ -1108,7 +1108,7 @@
             "employee": []
           }
         ],
-        "description": "Права engineer. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Dispatch. Только свои назначения по UUID сотрудника Auth. RFC3339, координаты longitude/latitude, секунды. Повторять неизменённое событие с тем же eventId. При 409 перечитать план и проверить очередность.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -1222,25 +1222,132 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "version": {
-                      "type": "number"
-                    },
-                    "orders": {
+                    "shifts": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object",
+                        "properties": {
+                          "shift": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "number"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "start": {
+                            "type": "string"
+                          },
+                          "end": {
+                            "type": "string"
+                          },
+                          "branch": {
+                            "type": "string"
+                          },
+                          "depot": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "orders": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "order": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "address": {
+                                  "type": "string"
+                                },
+                                "service": {
+                                  "type": "string"
+                                },
+                                "point": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  }
+                                },
+                                "window": {
+                                  "type": "string"
+                                },
+                                "end": {
+                                  "type": "string"
+                                },
+                                "travelSeconds": {
+                                  "type": "number"
+                                },
+                                "sequence": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "order",
+                                "status",
+                                "address",
+                                "service",
+                                "point",
+                                "window",
+                                "end",
+                                "travelSeconds",
+                                "sequence"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "shift",
+                          "version",
+                          "status",
+                          "start",
+                          "end",
+                          "branch",
+                          "depot",
+                          "orders"
+                        ]
                       }
                     }
                   },
                   "required": [
-                    "version",
-                    "orders"
+                    "shifts"
                   ]
                 },
                 "example": {
-                  "version": 1,
-                  "orders": [
-                    "demo"
+                  "shifts": [
+                    {
+                      "shift": "10000000-0000-4000-8000-000000000001",
+                      "version": 1,
+                      "status": "active",
+                      "start": "2027-01-11T09:00:00+05:00",
+                      "end": "2027-01-11T09:00:00+05:00",
+                      "branch": "Тюмень",
+                      "depot": [
+                        65.53,
+                        57.16
+                      ],
+                      "orders": [
+                        {
+                          "order": "10000000-0000-4000-8000-000000000001",
+                          "status": "confirmed",
+                          "address": "Фикстура",
+                          "service": "Монтаж",
+                          "point": [
+                            65.53,
+                            57.16
+                          ],
+                          "window": "2027-01-11T09:00:00+05:00",
+                          "end": "2027-01-11T09:00:00+05:00",
+                          "travelSeconds": 60,
+                          "sequence": 1
+                        }
+                      ]
+                    }
                   ]
                 }
               }
@@ -1267,7 +1374,7 @@
             "employee": []
           }
         ],
-        "description": "Права engineer. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Dispatch. Только свои назначения по UUID сотрудника Auth. RFC3339, координаты longitude/latitude, секунды. Повторять неизменённое событие с тем же eventId. При 409 перечитать план и проверить очередность.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -1383,14 +1490,19 @@
                   "properties": {
                     "accepted": {
                       "type": "boolean"
+                    },
+                    "duplicate": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
-                    "accepted"
+                    "accepted",
+                    "duplicate"
                   ]
                 },
                 "example": {
-                  "accepted": true
+                  "accepted": true,
+                  "duplicate": false
                 }
               }
             }
@@ -1412,21 +1524,38 @@
                   "order": {
                     "type": "string"
                   },
-                  "status": {
+                  "shift": {
                     "type": "string"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "en_route",
+                      "arrived",
+                      "in_progress",
+                      "completed"
+                    ]
                   }
                 },
                 "required": [
                   "eventId",
                   "recordedAt",
                   "order",
+                  "shift",
+                  "version",
                   "status"
                 ]
               },
               "example": {
                 "eventId": "00000000-0000-4000-8000-000000000001",
                 "recordedAt": "2027-01-11T09:00:00+05:00",
-                "order": "demo",
+                "order": "10000000-0000-4000-8000-000000000001",
+                "shift": "10000000-0000-4000-8000-000000000001",
+                "version": 1,
                 "status": "en_route"
               }
             }
@@ -2919,6 +3048,11 @@
                   },
                   "consumable": {
                     "type": "boolean"
+                  },
+                  "employee": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "UUID сотрудника Auth для инженера"
                   }
                 },
                 "required": [

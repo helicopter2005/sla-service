@@ -1,13 +1,28 @@
-import base64,json
+"""Read the real plan, optionally submit one event for a selected test order."""
+import argparse,base64,json,os
+from datetime import datetime,timezone
 from pathlib import Path
 from urllib.request import Request,urlopen
+from uuid import uuid4
+parser=argparse.ArgumentParser()
+parser.add_argument('--order')
+parser.add_argument('--status',choices=['en_route','arrived','in_progress','completed'])
+parser.add_argument('--event-id',default=str(uuid4()))
+parser.add_argument('--recorded-at',default=datetime.now(timezone.utc).isoformat())
+parser.add_argument('--gps',action='store_true')
+args=parser.parse_args()
 env=dict(l.split('=',1) for l in Path('.env').read_text('utf8').splitlines() if '=' in l)
 token=base64.b64encode(('engineer:'+env['TEST_PASSWORD']).encode()).decode()
-for path,item in json.loads(Path('contracts/openapi/v1/sla.json').read_text('utf8'))['paths'].items():
- op=item['post']
- if path.endswith('login') or op['x-role']!='engineer':continue
- data=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('example',{})
- req=Request('http://127.0.0.1:810'+str(op['x-port'])+path,json.dumps(data).encode(),{'Authorization':'Basic '+token,'Content-Type':'application/json'})
- with urlopen(req,timeout=6) as r:
-  assert r.headers.get('X-Mock')=='true'
-  print(path,json.load(r))
+def send(port,path,data):
+ url='http://127.0.0.1:'+os.getenv('PORT_PREFIX','81')+port+'/v1/'+path
+ req=Request(url,json.dumps(data).encode(),{'Authorization':'Basic '+token,'Content-Type':'application/json'})
+ with urlopen(req,timeout=6) as r:return json.load(r)
+plan=send('01','plan',{})
+print(json.dumps(plan,ensure_ascii=False,indent=2))
+event=dict(eventId=args.event_id,recordedAt=args.recorded_at)
+if args.status:
+ shifts=[s for s in plan['shifts'] if any(j['order']==args.order for j in s['orders'])]
+ if not shifts:parser.error('Select an assigned --order')
+ shift=shifts[0]
+ print(send('01','status',dict(**event,order=args.order,status=args.status,version=shift['version'],shift=shift['shift'])))
+if args.gps:print(send('03','gps',dict(**event,latitude=57.16,longitude=65.53)))

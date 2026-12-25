@@ -8,6 +8,8 @@ import (
 )
 
 type Resources interface {
+	Plan(context.Context, string) (json.RawMessage, error)
+	Transition(context.Context, string, models.Event) (bool, error)
 	Schedule(context.Context, models.Change) ([]models.Route, error)
 	Apply(context.Context, models.Change, []models.Route, []models.Route, time.Time) error
 	Edit(context.Context, models.Edit) error

@@ -12,9 +12,11 @@ type Change struct {
 	Actor  string `json:"-"`
 }
 type Job struct {
-	ID, Status string
-	Start, End time.Time
-	Forecast   *time.Time
+	Address, Service string
+	Arrived          *time.Time
+	ID, Status       string
+	Start, End       time.Time
+	Forecast         *time.Time
 	Point
 	Skills         []string
 	Consume, Tools map[string]int
@@ -22,14 +24,16 @@ type Job struct {
 	Travel         int
 }
 type Route struct {
-	ID, Engineer string
-	Version      int
-	Depot        Point
-	Ready, End   time.Time
-	Available    *time.Time
-	Skills       []string
-	Capacity     map[string]int
-	Jobs         []Job
+	Name, State   string
+	ReturnSeconds *int
+	ID, Engineer  string
+	Version       int
+	Depot         Point
+	Ready, End    time.Time
+	Available     *time.Time
+	Skills        []string
+	Capacity      map[string]int
+	Jobs          []Job
 }
 type Revision struct {
 	Status   string   `json:"status"`

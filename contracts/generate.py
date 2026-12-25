@@ -31,8 +31,8 @@ for action in ('windows','book'):
 op(2,2,'route',q,dict(routes=[dict(duration=60,distance=500,legs=[dict(duration=60,distance=500)],geometry=dict(type='LineString',coordinates=[[65.5272,57.1522],[65.53,57.16]]))]))
 op(2,2,'matrix',q,dict(durations=[[0,60],[75,0]],distances=[[0,500],[640,0]]))
 op(3,2,'geocode',dict(address='Фикстура'),q['points'][1])
-op(4,1,'plan',None,dict(version=1,orders=['demo']),'engineer')
-op(4,1,'status',dict(**event,order='demo',status='en_route'),dict(accepted=True),'engineer')
+op(4,1,'plan',None,dict(shifts=[dict(shift=key,version=1,status='active',start=t,end=t,branch='Тюмень',depot=[65.53,57.16],orders=[dict(order=key,status='confirmed',address='Фикстура',service='Монтаж',point=[65.53,57.16],window=t,end=t,travelSeconds=60,sequence=1)])]),'engineer')
+op(4,1,'status',dict(**event,order=key,shift=key,version=1,status='en_route'),dict(accepted=True,duplicate=False),'engineer')
 op(5,3,'gps',dict(**event,**p),dict(accepted=True),'engineer')
 op(6,3,'position',dict(token='invalid'),None)
 op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
@@ -75,4 +75,13 @@ for action in ('schedule','optimize','cancel','delay'):
   req['properties']['order']=dict(type='string')
   req['required'].remove('shift')
   req['oneOf']=[dict(required=['shift']),dict(required=['order'])]
+body=create['requestBody']['content']['application/json']['schema']
+body['properties']['employee']=dict(type='string',format='uuid',description='UUID сотрудника Auth для инженера')
+for action in ('status','plan'):
+ item=spec['paths']['/v1/'+action]['post']
+ item['description']='Dispatch. Только свои назначения по UUID сотрудника Auth. RFC3339, координаты longitude/latitude, секунды. Повторять неизменённое событие с тем же eventId. При 409 перечитать план и проверить очередность.'
+ if action=='status':
+  props=item['requestBody']['content']['application/json']['schema']['properties']
+  props['status']['enum']=['en_route','arrived','in_progress','completed']
+  props['version']=dict(type='integer',minimum=1)
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

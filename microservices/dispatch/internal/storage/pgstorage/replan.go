@@ -13,11 +13,13 @@ func (r Resources) Schedule(ctx context.Context, c models.Change) ([]models.Rout
 }
 func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, error) {
 	rows, e := db.QueryContext(ctx, `
- select s.id,s.courier_id,coalesce(p.version,0),b.latitude,b.longitude,
+ select eng.full_name,s.status,s.id,s.courier_id,coalesce(p.version,0),b.latitude,b.longitude,
  coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',s.end_at,s.available_after,
  (select coalesce(json_agg(k.skill_id order by k.skill_id),'[]') from courier_skills k where k.courier_id=s.courier_id),
  (select coalesce(json_object_agg(st.equipment_id,case when s.status='active' then st.issued_quantity-st.used_quantity-st.returned_quantity else coalesce(st.planned_quantity,0) end),'{}') from shift_equipment st where st.shift_id=s.id),
  (select coalesce(json_agg(json_build_object(
+ 'Address',a.address,'Service',(select name from services where id=o.service_id),
+ 'Arrived',(select max(changed_at) from order_status_history where order_id=o.id and new_status='arrived'),
  'ID',o.id,'Status',o.status,'Start',i.planned_start_at,'End',i.planned_end_at,'Forecast',i.forecast_end,
  'Latitude',a.latitude,'Longitude',a.longitude,'previous',s.id,'Travel',i.travel_seconds,
  'Skills',(select json_agg(k.skill_id order by k.skill_id) from service_required_skills k where k.service_id=o.service_id),
@@ -36,7 +38,7 @@ func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, 
 	for rows.Next() {
 		var s models.Route
 		var skills, cap, jobs []byte
-		if e = rows.Scan(&s.ID, &s.Engineer, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &s.Ready, &s.End, &s.Available, &skills, &cap, &jobs); e != nil {
+		if e = rows.Scan(&s.Name, &s.State, &s.ID, &s.Engineer, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &s.Ready, &s.End, &s.Available, &skills, &cap, &jobs); e != nil {
 			return nil, e
 		}
 		for _, v := range []struct {

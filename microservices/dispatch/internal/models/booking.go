@@ -46,6 +46,7 @@ type Receipt struct {
 	Window time.Time `json:"window"`
 }
 type Catalog struct {
+	Employee   string         `json:"employee"`
 	Kind       string         `json:"kind"`
 	Name       string         `json:"name"`
 	Address    string         `json:"address"`

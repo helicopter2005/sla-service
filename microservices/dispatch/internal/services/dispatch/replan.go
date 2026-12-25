@@ -127,7 +127,25 @@ func global(ctx context.Context, jobs []models.Job, vehicles []vehicle) (string,
 func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, error) {
 	old, e := s.Resources.Schedule(ctx, c)
 	result := models.Revision{Routes: old, Status: "current"}
-	if e != nil || c.Action == "schedule" {
+	if e == nil && c.Action == "schedule" {
+		m := roads{}
+		for i := range old {
+			v := &old[i]
+			if len(v.Jobs) == 0 {
+				v.ReturnSeconds = new(int)
+				continue
+			}
+			last := v.Jobs[len(v.Jobs)-1].Point
+			if m.load(ctx, models.Shift{Depot: v.Depot}, last) == nil {
+				n := m.seconds(last, v.Depot)
+				if n >= 0 {
+					v.ReturnSeconds = &n
+				}
+			}
+		}
+		return result, nil
+	}
+	if e != nil {
 		return result, e
 	}
 	if len(old) == 0 {

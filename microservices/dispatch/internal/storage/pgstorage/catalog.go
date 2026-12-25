@@ -52,7 +52,7 @@ func (r Resources) create(ctx context.Context, c models.Catalog) (string, error)
 	case "service":
 		e = insert("insert into services values(gen_random_uuid(),$1,null,$2,true)", c.Name, c.Minutes)
 	case "engineer":
-		e = insert("insert into couriers values(gen_random_uuid(),$1,$2,'',true,now())", c.Branch, c.Name)
+		e = insert("insert into couriers values(gen_random_uuid(),$1,$2,'',true,now(),nullif($3,'')::uuid)", c.Branch, c.Name, c.Employee)
 	case "shift":
 		var branch string
 		if e = tx.QueryRowContext(ctx, "select branch_id from couriers where id=$1 for update", c.Engineer).Scan(&branch); e != nil || branch != c.Branch {

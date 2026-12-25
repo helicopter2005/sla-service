@@ -25,5 +25,6 @@ profiles:
     - python3 tests/resources.py
     - python3 tests/booking.py
     - python3 tests/replan.py
+    - python3 tests/status.py
   after_script:
     - docker compose -p sla_ci_$CI_JOB_ID down -v
