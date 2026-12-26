@@ -1,6 +1,9 @@
 services:
   web:
-    build: ./web
+    build:
+      context: ./web
+      additional_contexts:
+        api_contract: ./contracts/openapi/v1
     volumes: ["./graphs/${GRAPH:-a}:/graph:ro"]
     depends_on: [dispatch, geo, auth]
     ports: ["127.0.0.1:${PORT_PREFIX:-81}00:80"]

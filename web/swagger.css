@@ -1,0 +1,42 @@
+body {
+  margin: 0;
+  background: #f4f7f8;
+  color: #142e40;
+}
+.swaggerHeader {
+  padding: 22px 20px;
+  background: #fff;
+  border-bottom: 1px solid #dce4e7;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+.swaggerHeader > div {
+  max-width: 1420px;
+  margin: auto;
+}
+.swaggerHeader h1 {
+  margin: 6px 0;
+}
+.swaggerHeader p {
+  margin: 8px 0;
+}
+.swaggerHeader a {
+  color: #006954;
+}
+.swaggerActions {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.swaggerActions button {
+  color: #fff;
+  background: #006954;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font: inherit;
+}

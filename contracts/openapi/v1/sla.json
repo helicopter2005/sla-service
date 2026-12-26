@@ -17,14 +17,9 @@
     "/v1/windows": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "windows",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "",
         "security": [],
@@ -136,7 +131,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -205,14 +200,9 @@
     "/v1/book": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "book",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "",
         "security": [],
@@ -330,7 +320,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -447,18 +437,13 @@
     "/v1/route": {
       "post": {
         "tags": [
-          "K2"
+          "Маршруты OSRM"
         ],
         "operationId": "route",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8102"
-          }
-        ],
         "x-port": 2,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -566,7 +551,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -717,18 +702,13 @@
     "/v1/matrix": {
       "post": {
         "tags": [
-          "K2"
+          "Маршруты OSRM"
         ],
         "operationId": "matrix",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8102"
-          }
-        ],
         "x-port": 2,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации. Строки и столбцы соответствуют points. Два null на одной позиции означают недостижимую пару. Исключить её из подбора.",
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Строки и столбцы соответствуют points. Два null на одной позиции означают недостижимую пару. Исключить её из подбора.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -836,7 +816,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -944,14 +924,9 @@
     "/v1/suggest": {
       "post": {
         "tags": [
-          "K3"
+          "Адреса Тюмени"
         ],
         "operationId": "suggest",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8102"
-          }
-        ],
         "x-port": 2,
         "x-role": "",
         "security": [],
@@ -1063,7 +1038,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -1120,18 +1095,13 @@
     "/v1/geocode": {
       "post": {
         "tags": [
-          "K3"
+          "Адреса Тюмени"
         ],
         "operationId": "geocode",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8102"
-          }
-        ],
         "x-port": 2,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права публичный вызов. Владелец данных Geo. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -1239,7 +1209,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -1291,14 +1261,9 @@
     "/v1/plan": {
       "post": {
         "tags": [
-          "K4"
+          "План и статусы инженера"
         ],
         "operationId": "plan",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "engineer",
         "security": [
@@ -1414,7 +1379,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -1557,14 +1522,9 @@
     "/v1/status": {
       "post": {
         "tags": [
-          "K4"
+          "План и статусы инженера"
         ],
         "operationId": "status",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "engineer",
         "security": [
@@ -1680,7 +1640,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -1764,14 +1724,9 @@
     "/v1/gps": {
       "post": {
         "tags": [
-          "K5"
+          "GPS инженера"
         ],
         "operationId": "gps",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8103"
-          }
-        ],
         "x-port": 3,
         "x-role": "engineer",
         "security": [
@@ -1887,7 +1842,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -1959,14 +1914,9 @@
     "/v1/tracking-link": {
       "post": {
         "tags": [
-          "K6"
+          "Ссылки на поездку"
         ],
         "operationId": "tracking-link",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8103"
-          }
-        ],
         "x-port": 3,
         "x-role": "dispatcher",
         "security": [
@@ -2082,7 +2032,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -2129,14 +2079,9 @@
     "/v1/revoke": {
       "post": {
         "tags": [
-          "K6"
+          "Ссылки на поездку"
         ],
         "operationId": "revoke",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8103"
-          }
-        ],
         "x-port": 3,
         "x-role": "dispatcher",
         "security": [
@@ -2252,7 +2197,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -2299,14 +2244,9 @@
     "/v1/position": {
       "post": {
         "tags": [
-          "K6"
+          "Ссылки на поездку"
         ],
         "operationId": "position",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8103"
-          }
-        ],
         "x-port": 3,
         "x-role": "",
         "security": [],
@@ -2418,7 +2358,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -2496,14 +2436,9 @@
     "/v1/login": {
       "post": {
         "tags": [
-          "K7"
+          "Авторизация"
         ],
         "operationId": "login",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8104"
-          }
-        ],
         "x-port": 4,
         "x-role": "engineer",
         "security": [
@@ -2511,7 +2446,7 @@
             "employee": []
           }
         ],
-        "description": "Права engineer. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Возвращает учетную запись и роль предъявленного токена. Допустимы admin, dispatcher и engineer.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -2619,7 +2554,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -2650,14 +2585,9 @@
     "/v1/candidates": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "candidates",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -2773,7 +2703,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -2860,14 +2790,9 @@
     "/v1/issue": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "issue",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -2983,7 +2908,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -3041,14 +2966,9 @@
     "/v1/catalog": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "catalog",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "",
         "security": [],
@@ -3160,7 +3080,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -3241,14 +3161,9 @@
     "/v1/resources": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "resources",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "admin",
         "security": [
@@ -3364,7 +3279,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -3449,14 +3364,9 @@
     "/v1/create": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "create",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "admin",
         "security": [
@@ -3572,7 +3482,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -3698,14 +3608,9 @@
     "/v1/edit": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "edit",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "admin",
         "security": [
@@ -3821,7 +3726,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -3885,14 +3790,9 @@
     "/v1/schedule": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "schedule",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -4008,7 +3908,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -4100,14 +4000,9 @@
     "/v1/optimize": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "optimize",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -4223,7 +4118,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -4315,14 +4210,9 @@
     "/v1/cancel": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "cancel",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -4438,7 +4328,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -4535,14 +4425,9 @@
     "/v1/delay": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "delay",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -4658,7 +4543,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -4774,14 +4659,9 @@
     "/v1/assign": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "assign",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -4897,7 +4777,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -5009,14 +4889,9 @@
     "/v1/release": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "release",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -5132,7 +5007,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -5239,14 +5114,9 @@
     "/v1/reports": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "reports",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -5362,7 +5232,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -5528,14 +5398,9 @@
     "/v1/policy": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "policy",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "admin",
         "security": [
@@ -5543,7 +5408,7 @@
             "employee": []
           }
         ],
-        "description": "Права admin. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права admin. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -5651,7 +5516,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -5738,14 +5603,9 @@
     "/v1/activity": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "activity",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "admin",
         "security": [
@@ -5753,7 +5613,7 @@
             "employee": []
           }
         ],
-        "description": "Права admin. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации. POST с пустым объектом JSON.",
+        "description": "Права admin. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. POST с пустым объектом JSON.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -5861,7 +5721,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -5902,14 +5762,9 @@
     "/v1/warehouse": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "warehouse",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -5917,7 +5772,7 @@
             "employee": []
           }
         ],
-        "description": "Права dispatcher. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права dispatcher. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6025,7 +5880,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -6149,18 +6004,13 @@
     "/v1/access": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "access",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8104"
-          }
-        ],
         "x-port": 4,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации. POST с пустым объектом JSON.",
+        "description": "Права публичный вызов. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. POST с пустым объектом JSON.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6268,7 +6118,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -6294,14 +6144,9 @@
     "/v1/employees": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "employees",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8104"
-          }
-        ],
         "x-port": 4,
         "x-role": "admin",
         "security": [
@@ -6309,7 +6154,7 @@
             "employee": []
           }
         ],
-        "description": "Права admin. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации. POST с пустым объектом JSON.",
+        "description": "Права admin. Владелец данных Auth. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. POST с пустым объектом JSON.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6417,7 +6262,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -6453,14 +6298,9 @@
     "/v1/fleet-position": {
       "post": {
         "tags": [
-          "K5"
+          "GPS инженера"
         ],
         "operationId": "fleet-position",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8103"
-          }
-        ],
         "x-port": 3,
         "x-role": "dispatcher",
         "security": [
@@ -6468,7 +6308,7 @@
             "employee": []
           }
         ],
-        "description": "Права dispatcher. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права dispatcher. Владелец данных Tracking. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6576,7 +6416,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -6623,14 +6463,9 @@
     "/v1/card": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "card",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "dispatcher",
         "security": [
@@ -6638,7 +6473,7 @@
             "employee": []
           }
         ],
-        "description": "Права dispatcher. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права dispatcher. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6746,7 +6581,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -6815,18 +6650,13 @@
     "/v1/manage": {
       "post": {
         "tags": [
-          "K1"
+          "Заявки и диспетчеризация"
         ],
         "operationId": "manage",
-        "servers": [
-          {
-            "url": "http://127.0.0.1:8101"
-          }
-        ],
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.",
+        "description": "Права публичный вызов. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -6934,7 +6764,7 @@
             }
           },
           "200": {
-            "description": "Мок или результат адаптера",
+            "description": "Успешный ответ",
             "content": {
               "application/json": {
                 "schema": {
@@ -7004,5 +6834,11 @@
         }
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Текущий стенд SLA"
+    }
+  ]
 }

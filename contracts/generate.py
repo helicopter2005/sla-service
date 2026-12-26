@@ -1,15 +1,16 @@
 import json
 from pathlib import Path
-spec={'openapi':'3.0.3','info':{'title':'SLA Service • Keycloak','version':'1.0.0'},'components':{'securitySchemes':{'employee':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}}},'paths':{}}
+spec={'openapi':'3.0.3','info':{'title':'SLA Service • Keycloak','version':'1.0.0'},'components':{'securitySchemes':{'employee':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}}},'paths':{}, 'servers':[{'url':'/','description':'Текущий стенд SLA'}]}
 def schema(v):
  if isinstance(v,dict):return dict(type='object',properties={k:schema(a) for k,a in v.items()},required=list(v))
  if isinstance(v,list):return dict(type='array',items=schema(v[0]))
  return dict(type='boolean' if isinstance(v,bool) else 'number' if isinstance(v,(float,int)) else 'string')
 def content(v):return {'application/json':{'schema':schema(v),'example':v}}
+sections=['','Заявки и диспетчеризация','Маршруты OSRM','Адреса Тюмени','План и статусы инженера','GPS инженера','Ссылки на поездку','Авторизация']
 def op(k,n,path,req,res,role=''):
  responses={str(i):{'description':s,'content':content({'error':s})} for i,s in [(400,'Bad Request'),(401,'Unauthorized'),(403,'Forbidden'),(409,'Conflict'),(503,'Service Unavailable')]}
- if res:responses['200']={'description':'Мок или результат адаптера','content':content(res)}
- obj={'tags':['K'+str(k)],'operationId':path,'servers':[{'url':'http://127.0.0.1:810'+str(n)}],'x-port':n,'x-role':role,'security':[{'employee':[]}] if role else [],'description':f'Права {role or "публичный вызов"}. Владелец данных {["","Dispatch","Geo","Tracking","Auth"][n]}. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события. Мок без сохранения и дедупликации.','responses':responses}
+ if res:responses['200']={'description':'Успешный ответ','content':content(res)}
+ obj={'tags':[sections[k]],'operationId':path,'x-port':n,'x-role':role,'security':[{'employee':[]}] if role else [],'description':f'Права {role or "публичный вызов"}. Владелец данных {["","Dispatch","Geo","Tracking","Auth"][n]}. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.','responses':responses}
  if req:obj['requestBody']={'required':True,'content':content(req)}
  spec['paths']['/v1/'+path]={'post':obj}
 t='2027-01-11T09:00:00+05:00'
@@ -47,6 +48,7 @@ api['responses']['410']={'description':'Доступ закрыт'}
 api['responses']['200']['content']['application/json']['schema']['required']=['state']
 
 op(7,4,'login',None,dict(ID='00000000-0000-4000-8000-000000000003',Role='engineer'),'engineer')
+spec['paths']['/v1/login']['post']['description']='Возвращает учетную запись и роль предъявленного токена. Допустимы admin, dispatcher и engineer.'
 uid='10000000-0000-4000-8000-000000000001'
 op(1,1,'candidates',dict(branch=uid,service=uid,at=t),dict(candidates=[dict(shift=uid,engineer=uid,version=0,minutes=30)]),'dispatcher')
 op(1,1,'issue',dict(shift=uid,quantities={uid:1}),dict(status='active'),'dispatcher')

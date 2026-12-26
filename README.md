@@ -1,5 +1,7 @@
 # SLA Service • Тюмень
 
+[Swagger UI](http://127.0.0.1:8100/swagger/) · [Тестирование API](docs/swagger.md)
+
 [Этапы 1–8 и ручная проверка](docs/handover.md) · [Keycloak](docs/sso.md) · [Android](docs/android-keycloak.md) · [Эксплуатация](docs/runtime.md)
 
 
