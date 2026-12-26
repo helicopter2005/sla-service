@@ -1,0 +1,84 @@
+name: SLA CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and verify SLA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: sla_ci_${{ github.run_id }}_${{ github.run_attempt }}
+      PORT_PREFIX: "88"
+      GRAPH: a
+      MOCK: "true"
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test Go and build Linux binaries
+        run: |
+          go test ./...
+          mkdir -p bin
+          for service in auth dispatch geo tracking; do
+            CGO_ENABLED=0 go build -trimpath -o "bin/$service-service" "./microservices/$service/cmd/app"
+          done
+
+      - name: Validate OpenAPI
+        run: |
+          python3 contracts/generate.py
+          git diff --exit-code -- contracts/openapi/v1/sla.json
+          docker run --rm -v "$PWD:/project:ro" -w /project node:24-alpine \
+            npx --yes @redocly/cli@2 lint --extends=minimal contracts/openapi/v1/sla.json
+
+      - name: Build web and start the isolated test stack
+        id: stack
+        run: |
+          python3 tests/env.py
+          docker compose up -d --build --wait --wait-timeout 120
+          docker compose run --rm --no-deps --env-from-file .env auth seed
+
+      - name: Run integration tests
+        run: |
+          for suite in check resources booking replan status assignment tracking operations; do
+            echo "Running tests/$suite.py"
+            python3 -u "tests/$suite.py"
+          done
+
+      - name: Show test stack logs on failure
+        if: ${{ failure() && steps.stack.outcome != 'skipped' }}
+        run: docker compose logs --no-color --tail=80
+
+      - name: Remove the isolated test stack
+        if: ${{ always() && steps.stack.outcome != 'skipped' }}
+        run: docker compose down --volumes --remove-orphans
+
+      - name: Pack verified binaries and OpenAPI
+        run: |
+          tar -czf bin/sla-linux-amd64.tar.gz \
+            bin/auth-service bin/dispatch-service bin/geo-service bin/tracking-service \
+            contracts/openapi/v1/sla.json
+
+      - name: Upload the verified package
+        uses: actions/upload-artifact@v7
+        with:
+          name: sla-linux-amd64
+          path: bin/sla-linux-amd64.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
