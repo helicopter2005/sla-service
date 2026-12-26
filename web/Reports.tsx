@@ -32,10 +32,14 @@ const minutes = (s: number | null) =>
 
 export default function Reports({
   branch,
+  branches,
+  target,
   date,
   auth,
 }: {
   branch: string;
+  branches: import("./api").Branch[];
+  target: number;
   date: string;
   auth: string;
 }) {
@@ -43,12 +47,50 @@ export default function Reports({
     [data, set] = useState<Report>(),
     [busy, wait] = useState(false),
     [error, warn] = useState("");
+  const [rows, compare] = useState<[string, Report][]>([]);
+  const [trend, series] = useState<[string, Report][]>([]);
   async function refresh() {
     wait(true);
     warn("");
     set(undefined);
     try {
-      set(await post<Report>("reports", { branch, from: date, to }, auth));
+      const result = await post<Report>(
+        "reports",
+        { branch, from: date, to },
+        auth,
+      );
+      const all: [string, Report][] = [];
+      for (const b of branches)
+        all.push([
+          b.name,
+          b.id === branch
+            ? result
+            : await post<Report>(
+                "reports",
+                { branch: b.id, from: date, to },
+                auth,
+              ),
+        ]);
+      const daily: [string, Report][] = [];
+      for (let offset = 6; offset >= 0; offset--) {
+        const day = new Date(Date.parse(to) - offset * 86400000)
+          .toISOString()
+          .slice(0, 10);
+        if (day < date) continue;
+        daily.push([
+          day,
+          date === to
+            ? result
+            : await post<Report>(
+                "reports",
+                { branch, from: day, to: day },
+                auth,
+              ),
+        ]);
+      }
+      series(daily);
+      compare(all);
+      set(result);
     } catch (e) {
       warn(e instanceof Error ? e.message : "Не удалось получить отчёт");
     } finally {
@@ -78,6 +120,56 @@ export default function Reports({
       {error && <p role="alert">{error}</p>}
       {data && (
         <>
+          <style>{`@media print{body *{visibility:hidden}.report:has(.metrics),.report:has(.metrics) *{visibility:visible}.report:has(.metrics){position:absolute;inset:0}.report button{display:none}.roster{overflow:visible}}`}</style>
+          <h3>
+            {branches.find((b) => b.id === branch)?.name} · {date} — {to} · Цель{" "}
+            {target}%
+          </h3>
+          <button onClick={() => window.print()}>Печать / PDF</button>
+          <button
+            onClick={async () => {
+              try {
+                const write = (await import("write-excel-file/browser"))
+                  .default;
+                await write([
+                  [date, to, branches.find((b) => b.id === branch)?.name || ""],
+                  ["Отделение", "Заявки", "SLA, %", "Цель, %"],
+                  ...rows.map(([name, r]) => [name, r.total, r.sla, target]),
+                  ["День", "Заявки", "SLA, %"],
+                  ...trend.map(([day, r]) => [day, r.total, r.sla]),
+                  ["Инженер", "Визиты", "План, с", "Факт, с", "Загрузка, %"],
+                  ...data.engineers.map((e) => [
+                    e.name,
+                    e.jobs,
+                    e.planned,
+                    e.actual,
+                    e.utilization,
+                  ]),
+                ]).toFile("SLA-" + date + ".xlsx");
+              } catch {
+                warn("Ошибка выгрузки Excel");
+              }
+            }}
+          >
+            Excel
+          </button>
+          {rows.map(([name, r]) => (
+            <p key={name}>
+              {name}{" "}
+              <meter max={100} low={target} optimum={100} value={r.sla ?? 0} />{" "}
+              {fmt(r.sla, "%")} · заявок {r.total}
+            </p>
+          ))}
+          {trend.length > 1 && (
+            <section>
+              <h4>Динамика SLA за последние {trend.length} дн. периода</h4>
+              {trend.map(([day, r]) => (
+                <p key={day}>
+                  {day} <meter max={100} value={r.sla ?? 0} /> {fmt(r.sla, "%")}
+                </p>
+              ))}
+            </section>
+          )}
           <div className="metrics">
             {[
               ["В окне", fmt(data.sla, "%")],

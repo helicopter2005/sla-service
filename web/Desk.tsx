@@ -1,5 +1,7 @@
-import {signOut,sso} from "./access";
+import { signOut, sso } from "./access";
 import Admin from "./Admin";
+import { Order } from "./Order";
+import Board from "./Board";
 import Reports from "./Reports";
 import { useEffect, useState } from "react";
 import {
@@ -33,8 +35,8 @@ type Result = {
 import Links from "./Links";
 type Action = { kind: "delay" | "cancel"; job?: Job; shift: Route };
 const now = () => new Date().toISOString();
-export default function Desk({ branches }: Catalog) {
-  const [auth, sign] = useState(sso?"sso":""),
+export default function Desk({ branches, policy }: Catalog) {
+  const [auth, sign] = useState(sso ? "sso" : ""),
     [password, type] = useState(""),
     [branch, choose] = useState(
       branches.find((b) => b.name === "Центральное отделение")?.id ||
@@ -50,6 +52,8 @@ export default function Desk({ branches }: Catalog) {
     [filter, find] = useState(""),
     [updated, stamp] = useState("");
   const [section, openSection] = useState<"shift" | "plan">();
+  const [selected, card] = useState("");
+  const [auto, watch] = useState(false);
   const q = { branch, day: date };
   async function login() {
     wait(true);
@@ -102,6 +106,11 @@ export default function Desk({ branches }: Catalog) {
     stamp("");
     if (auth && date && !section) load();
   }, [auth, branch, date, section]);
+  useEffect(() => {
+    if (!auto || busy || selected || action || section || !auth) return;
+    const id = setInterval(() => load(), 30000);
+    return () => clearInterval(id);
+  }, [auto, busy, selected, action, auth, section, date, branch]);
   function prompt(a: Action) {
     const t =
       a.job?.Forecast || a.job?.End || a.shift.Available || a.shift.Ready;
@@ -253,7 +262,23 @@ export default function Desk({ branches }: Catalog) {
               : updated && "Обновлено в " + updated + " · UTC+5"}
           </small>
         </div>
-        <Reports key={branch + date} branch={branch} date={date} auth={auth} />
+        <label>
+          <input
+            type="checkbox"
+            checked={auto}
+            onChange={(e) => watch(e.target.checked)}
+          />{" "}
+          Обновлять каждые 30 секунд
+        </label>
+        {routes.length > 0 && <Board auth={auth} routes={routes} />}
+        <Reports
+          target={policy.target}
+          branches={branches}
+          key={branch + date}
+          branch={branch}
+          date={date}
+          auth={auth}
+        />
         <input
           className="search"
           placeholder="Поиск по инженеру, адресу или номеру заявки"
@@ -345,6 +370,7 @@ export default function Desk({ branches }: Catalog) {
                         Задержка
                       </button>
                     )}
+                    <button onClick={() => card(j.ID)}>Карточка</button>
                     <details>
                       <summary>
                         Номер заявки <ChevronDown />
@@ -373,6 +399,14 @@ export default function Desk({ branches }: Catalog) {
             );
           })}
       </fieldset>
+      {selected && (
+        <div className="overlay">
+          <div className="card editor" role="dialog">
+            <button onClick={() => card("")}>Закрыть</button>
+            <Order order={selected} auth={auth} refresh={() => load()} />
+          </div>
+        </div>
+      )}
       {action && (
         <div className="overlay">
           <form

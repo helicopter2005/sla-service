@@ -12,7 +12,7 @@ import (
 var uuid = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 func Register(mux *http.ServeMux, svc tracking.Service) {
-	for path, role := range map[string]string{"gps": "engineer", "position": "", "tracking-link": "dispatcher", "revoke": "dispatcher"} {
+	for path, role := range map[string]string{"fleet-position": "dispatcher", "gps": "engineer", "position": "", "tracking-link": "dispatcher", "revoke": "dispatcher"} {
 		platform.Handle(mux, path, role, func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 			var result any
 			var e error
@@ -41,7 +41,9 @@ func Register(mux *http.ServeMux, svc tracking.Service) {
 					fail(400)
 					return
 				}
-				if path == "revoke" {
+				if path == "fleet-position" {
+					result, e = svc.Fleet(r.Context(), q.Order)
+				} else if path == "revoke" {
 					e = svc.Revoke(r.Context(), q.Order)
 					result = map[string]bool{"revoked": true}
 				} else {

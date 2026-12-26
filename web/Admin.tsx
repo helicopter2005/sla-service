@@ -1,4 +1,5 @@
-import {signOut,sso} from "./access";
+import { Settings, Warehouse } from "./Controls";
+import { signOut, sso } from "./access";
 import { useEffect, useState } from "react";
 import { LogOut, RefreshCw, Plus, Lock } from "lucide-react";
 import {
@@ -13,7 +14,7 @@ import {
 type Row = {
   id: string;
   name: string;
-  employee?:string;
+  employee?: string;
   branch?: string;
   minutes?: number;
   is_consumable?: boolean;
@@ -94,7 +95,7 @@ type Operations = {
 };
 export default function Admin({ operations: op }: { operations?: Operations }) {
   const [pwd, password] = useState(""),
-    [auth, signin] = useState(op?.auth || (sso?"sso":"")),
+    [auth, signin] = useState(op?.auth || (sso ? "sso" : "")),
     [data, set] = useState<Data>(),
     [branch, choose] = useState(op?.branch || ""),
     [date, setDate] = useState(op?.date || day(new Date().toISOString()));
@@ -105,8 +106,13 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [note, say] = useState("");
-  const [people,users]=useState<{ID:string;Username:string}[]>([])
-  useEffect(()=>{if(sso&&!op)post<typeof people>("employees",{},auth).then(users).catch(()=>warn("Недоступен список учётных записей"))},[tab])
+  const [people, users] = useState<{ ID: string; Username: string }[]>([]);
+  useEffect(() => {
+    if (sso && !op)
+      post<typeof people>("employees", {}, auth)
+        .then(users)
+        .catch(() => warn("Недоступен список учётных записей"));
+  }, [tab]);
   const q = { branch, day: date };
   async function run(fn: () => Promise<void>) {
     wait(true);
@@ -162,7 +168,12 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       say("Изменения сохранены");
     });
   }
-  if(!op && sso && (!auth||!data))return <div className="card">{error||"Загрузка…"} <button onClick={signOut}>Выйти</button></div>
+  if (!op && sso && (!auth || !data))
+    return (
+      <div className="card">
+        {error || "Загрузка…"} <button onClick={signOut}>Выйти</button>
+      </div>
+    );
   if (op && (!auth || !data))
     return (
       <div className="card">
@@ -273,7 +284,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       }
     }
     if (draft?.id) {
- if(values.employee===draft.employee)delete values.employee;
+      if (values.employee === draft.employee) delete values.employee;
       const ids = form.getAll("skills").map(String);
       if (
         (tab === "engineer" || tab === "service") &&
@@ -291,6 +302,37 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         delete values.minutes;
       return change("edit", { kind: tab, id: draft.id, changes: values });
     }
+    if (tab === "shift" && Number(values.days) > 1) {
+      const days = Number(values.days);
+      delete values.days;
+      return run(async () => {
+        let created = 0;
+        try {
+          for (let i = 0; i < days; i++) {
+            const offset = (v: unknown) =>
+              new Date(Date.parse(String(v)) + i * 86400000).toISOString();
+            await post(
+              "create",
+              {
+                ...values,
+                kind: tab,
+                branch,
+                equipment,
+                start: offset(values.start),
+                end: offset(values.end),
+              },
+              auth,
+            );
+            created++;
+          }
+        } finally {
+          edit(undefined);
+          await load();
+          say("Создано смен: " + created + " из " + days);
+        }
+      });
+    }
+    delete values.days;
     return change("create", {
       ...values,
       kind: tab,
@@ -306,12 +348,33 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
           <h1>{op ? "Смены и назначения" : "Справочники и сотрудники"}</h1>
         </div>
-        {!op&&sso&&<a target="_blank" rel="noreferrer" href={sso.authServerUrl+"/admin/sla/console/#/sla/users"}>Пользователи Keycloak ↗</a>}
+        {!op && sso && (
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href={sso.authServerUrl + "/admin/sla/console/#/sla/users"}
+          >
+            Пользователи Keycloak ↗
+          </a>
+        )}
         <button onClick={signOut}>
           <LogOut />
           Выйти
         </button>
       </div>
+      {op ? (
+        <Warehouse
+          key={branch + note + String(busy)}
+          auth={auth}
+          branch={branch}
+        />
+      ) : (
+        <Settings
+          auth={auth}
+          policy={data.policy}
+          refresh={() => run(() => load())}
+        />
+      )}
       <fieldset disabled={busy}>
         <div className="toolbar">
           <select
@@ -487,6 +550,24 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       : x.name}
                     {x.minutes ? " · " + x.minutes + " мин" : ""}
                   </strong>
+                  {tab === "shift" && x.status === "active" && (
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Все работы завершены и остаток комплекта сдан?",
+                          )
+                        )
+                          change("warehouse", {
+                            action: "close",
+                            branch,
+                            shift: x.id,
+                          });
+                      }}
+                    >
+                      Принять остаток и закрыть
+                    </button>
+                  )}
                   {tab === "shift" && x.status === "planned" && (
                     <button
                       onClick={() => {
@@ -597,8 +678,20 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     Расходный материал
                   </label>
                 )}
-                {tab === "engineer" && sso && <label>Учётная запись инженера<select name="employee" defaultValue={draft.employee||""}><option value="">Не выбрана</option>{people.map(p=><option key={p.ID} value={p.ID}>{p.Username}</option>)}</select></label>}
-{tab === "engineer" && !sso && !draft.id && (
+                {tab === "engineer" && sso && (
+                  <label>
+                    Учётная запись инженера
+                    <select name="employee" defaultValue={draft.employee || ""}>
+                      <option value="">Не выбрана</option>
+                      {people.map((p) => (
+                        <option key={p.ID} value={p.ID}>
+                          {p.Username}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {tab === "engineer" && !sso && !draft.id && (
                   <label>
                     UUID сотрудника Auth (необязательно)
                     <input name="employee" />
@@ -618,6 +711,19 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                               </option>
                             ))}
                         </select>
+                      </label>
+                    )}
+                    {!draft.id && (
+                      <label>
+                        Дней подряд
+                        <input
+                          type="number"
+                          name="days"
+                          defaultValue={1}
+                          min={1}
+                          max={31}
+                          required
+                        />
                       </label>
                     )}
                     <label>
@@ -655,7 +761,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       name="minutes"
                       min={tab === "shift" ? 0 : 1}
                       defaultValue={
-                        draft.minutes ?? draft.preparation_minutes ?? 30
+                        draft.minutes ??
+                        draft.preparation_minutes ??
+                        (tab === "shift" ? data.policy.preparation : 30)
                       }
                     />
                   </label>

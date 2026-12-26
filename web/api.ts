@@ -1,8 +1,19 @@
-import {authorization} from "./access";
+import { authorization } from "./access";
 export type Branch = { id: string; name: string; timezone: string };
 export type Service = { id: string; name: string; minutes: number };
-export type Catalog = { branches: Branch[]; services: Service[] };
-export type Job = {
+export type Catalog = {
+  policy: {
+    factor: number;
+    horizon: number;
+    preparation: number;
+    target: number;
+    step: number;
+  };
+  branches: Branch[];
+  services: Service[];
+};
+export type Point = { Latitude: number; Longitude: number };
+export type Job = Point & {
   Manual: boolean;
   ID: string;
   Service: string;
@@ -15,6 +26,7 @@ export type Job = {
   Status: string;
 };
 export type Route = {
+  Depot: Point;
   ID: string;
   Name: string;
   State: string;

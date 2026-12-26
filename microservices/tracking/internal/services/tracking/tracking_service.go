@@ -62,10 +62,22 @@ func (s Service) Position(ctx context.Context, token string) (any, error) {
 	if e != nil {
 		return nil, e
 	}
+	return s.position(ctx, grant, hash)
+}
+func (s Service) Fleet(ctx context.Context, order string) (any, error) {
+	t, e := verify(ctx, trip.Query{Order: order})
+	if e != nil {
+		return nil, e
+	}
+	return s.position(ctx, models.Grant{Order: order, Assignment: t.Assignment}, "")
+}
+func (s Service) position(ctx context.Context, grant models.Grant, hash string) (any, error) {
 	check := func() (trip.State, error) {
 		t, e := verify(ctx, trip.Query{Order: grant.Order})
 		if e == models.Closed || e == nil && t.Assignment != grant.Assignment {
-			s.Store.Close(ctx, grant)
+			if hash != "" {
+				s.Store.Close(ctx, grant)
+			}
 			return t, models.Closed
 		}
 		return t, e
@@ -94,8 +106,10 @@ func (s Service) Position(ctx context.Context, token string) (any, error) {
 	if again.Status != "en_route" || again.Start == nil || !again.Start.Equal(*t.Start) || again.Engineer != t.Engineer || again.Shift != t.Shift {
 		return nil, models.Closed
 	}
-	if _, e = s.Store.Grant(ctx, hash); e != nil {
-		return nil, e
+	if hash != "" {
+		if _, e = s.Store.Grant(ctx, hash); e != nil {
+			return nil, e
+		}
 	}
 	ttl := min(time.Until(p.RecordedAt.Add(2*time.Minute)), time.Until(t.End))
 	if ttl <= 0 {

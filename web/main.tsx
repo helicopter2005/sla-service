@@ -5,7 +5,8 @@ import { post, Catalog } from "./api";
 import Client from "./Client";
 import { lazy, Suspense } from "react";
 const Tracking = lazy(() => import("./Tracking"));
-import {connect,signOut,sso} from "./access";
+import { connect, signOut, sso } from "./access";
+import { Manage } from "./Order";
 import Admin from "./Admin";
 import Desk from "./Desk";
 import "./style.css";
@@ -62,24 +63,45 @@ function App() {
     </>
   );
 }
-const root=createRoot(document.getElementById("root")!)
-async function start(){
- if(admin||desk){
- try{await connect()
- if(sso){
- const {Role}=await post<{Role:string}>("login",{},"sso")
- if(Role!==(admin?"admin":"dispatcher")){
- root.render(<main><p>Для этой панели нужна другая роль.</p><button onClick={signOut}>Сменить пользователя</button></main>);return}
- }}catch{root.render(<main><p>Вход недоступен. Проверьте подключение и роль.</p><button onClick={signOut}>Повторить вход</button></main>);return}
- }
- root.render(
-  location.pathname === "/track" ? (
-    <Suspense fallback={null}>
-      <Tracking />
-    </Suspense>
-  ) : (
-    <App />
-  ),
-);
+const root = createRoot(document.getElementById("root")!);
+async function start() {
+  if (admin || desk) {
+    try {
+      await connect();
+      if (sso) {
+        const { Role } = await post<{ Role: string }>("login", {}, "sso");
+        if (Role !== (admin ? "admin" : "dispatcher")) {
+          root.render(
+            <main>
+              <p>Для этой панели нужна другая роль.</p>
+              <button onClick={signOut}>Сменить пользователя</button>
+            </main>,
+          );
+          return;
+        }
+      }
+    } catch {
+      root.render(
+        <main>
+          <p>Вход недоступен. Проверьте подключение и роль.</p>
+          <button onClick={signOut}>Повторить вход</button>
+        </main>,
+      );
+      return;
+    }
+  }
+  root.render(
+    location.pathname === "/visit" ? (
+      <main>
+        <Manage />
+      </main>
+    ) : location.pathname === "/track" ? (
+      <Suspense fallback={null}>
+        <Tracking />
+      </Suspense>
+    ) : (
+      <App />
+    ),
+  );
 }
-start()
+start();

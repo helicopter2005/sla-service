@@ -48,7 +48,7 @@ const style: StyleSpecification = {
     },
   ],
 };
-const cityStyle: StyleSpecification = {
+export const cityStyle: StyleSpecification = {
   version: 8,
   sources: { roads: { type: "geojson", data: "/roads.json" } },
   layers: [

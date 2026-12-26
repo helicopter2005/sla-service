@@ -42,7 +42,7 @@ with sync_playwright() as pw:
  desk.get_by_text('Это время уже занято.',exact=False).wait_for()
  desk.locator('.times button').first.click()
  button(desk,'Продолжить')
- expect(desk.get_by_label('Телефон')).to_have_value('+70000000000')
+ expect(desk.get_by_label('Телефон')).to_have_value('+7 (000) 000-00-00')
  print('Conflict and contact preservation OK')
  desk.goto(url+'/dispatcher')
  desk.get_by_label('Пароль').fill(password)

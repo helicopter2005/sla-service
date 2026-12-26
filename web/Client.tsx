@@ -22,9 +22,10 @@ import {
   type Catalog,
 } from "./api";
 const Diagram = lazy(() => import("./Map"));
-type Receipt = { order: string; status: string; window: string };
+import { Details, empty } from "./Order";
+type Receipt = { code: string; order: string; status: string; window: string };
 import Address from "./Address";
-export default function Client({ services, branches }: Catalog) {
+export default function Client({ services, branches, policy }: Catalog) {
   const [step, go] = useState(0),
     [service, pick] = useState(services[0]),
     [branch, choose] = useState(""),
@@ -40,7 +41,8 @@ export default function Client({ services, branches }: Catalog) {
     [busy, wait] = useState(false),
     [point, mark] = useState<[number, number]>();
   const request = useRef({ data: "", key: "" });
-  const query = { service: service.id, address, days: 5 };
+  const [extra, details] = useState(empty);
+  const query = { service: service.id, address, days: policy.horizon };
   const days = [...new Set(slots.map(day))];
   function move(n: number) {
     warn("");
@@ -87,6 +89,7 @@ export default function Client({ services, branches }: Catalog) {
           window: selected,
           name: name.trim(),
           contact: phone.trim(),
+          details: extra,
         };
         const data = JSON.stringify(body);
         if (request.current.data !== data)
@@ -124,6 +127,10 @@ export default function Client({ services, branches }: Catalog) {
         </p>
         <p>Номер заявки</p>
         <code>{receipt.order}</code>
+        <p>Сохраните личную ссылку. Она даёт доступ к переносу и отмене.</p>
+        <a href={"/visit#" + receipt.order + "/" + receipt.code}>
+          Статус и управление визитом
+        </a>
         <a className="primary" href="/">
           Новая запись
         </a>
@@ -194,7 +201,7 @@ export default function Client({ services, branches }: Catalog) {
             ) : step === 1 ? (
               <>
                 <h2>Когда вам удобно?</h2>
-                <p>Ближайшие пять дней · время Тюмени</p>
+                <p>Дней для записи · {policy.horizon} · время Тюмени</p>
                 {!days.length ? (
                   <p role="status">
                     На ближайшие дни нет свободных окон. Измените услугу или
@@ -238,6 +245,7 @@ export default function Client({ services, branches }: Catalog) {
               <>
                 <h2>Как с вами связаться?</h2>
                 <p>Для испытаний используйте вымышленные данные.</p>
+                <Details value={extra} set={details} />
                 <label>
                   Имя
                   <input
@@ -257,6 +265,21 @@ export default function Client({ services, branches }: Catalog) {
                     maxLength={32}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
+                    onBlur={() => {
+                      if (validPhone) {
+                        const n = phone.replace(/\D/g, "").slice(-10);
+                        setPhone(
+                          "+7 (" +
+                            n.slice(0, 3) +
+                            ") " +
+                            n.slice(3, 6) +
+                            "-" +
+                            n.slice(6, 8) +
+                            "-" +
+                            n.slice(8),
+                        );
+                      }
+                    }}
                     placeholder="+7 000 000-00-00"
                     autoComplete="off"
                   />

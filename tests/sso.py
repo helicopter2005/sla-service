@@ -17,6 +17,17 @@ with sync_playwright() as pw:
             p.get_by_role('button',name='Инженеры',exact=True).click()
             p.get_by_role('button',name='Добавить',exact=True).click()
             p.get_by_label('Учётная запись инженера').locator('option',has_text='engineer').first.wait_for(state='attached')
+        else:
+            p.get_by_text("Отчёт SLA и загрузка инженеров",exact=True).click()
+            p.get_by_role("button",name="Сформировать",exact=True).click()
+            with p.expect_download() as dl:
+                p.get_by_role("button",name="Excel",exact=True).click()
+            import zipfile
+            with zipfile.ZipFile(dl.value.path()) as z:
+                assert 'xl/worksheets/sheet1.xml' in z.namelist()
+            p.emulate_media(media="print")
+            assert p.pdf().startswith(b"%PDF")
+            print("Excel and print OK")
         print(role,'OK')
         p.close()
     browser.close()

@@ -6,7 +6,7 @@ import json,os,time
 assert os.environ.get('COMPOSE_PROJECT_NAME','').startswith(('slabooking','sla_ci_'))
 def db(q):return sql('dispatch_db',q)
 def api(path,body,role='',expected=200):
- port=3 if path in ('gps','tracking-link','position','revoke') else 1
+ port=3 if path in ('fleet-position','gps','tracking-link','position','revoke') else 1
  return json.loads(call(port,'v1/'+path,role,expected,body))
 def create(kind,**body):
  return api('create',dict(kind=kind,**body),'dispatcher' if kind=='shift' else 'admin')['id']
@@ -58,6 +58,8 @@ try:
  api('gps',point,login,403)
  gps(56,datetime.fromisoformat(early['recordedAt']))
  event2(other,'en_route');gps2(58)
+ assert api('fleet-position',dict(order=one),'dispatcher')['position']['latitude']==57
+ api('fleet-position',dict(order=one),'engineer',403)
  assert position(first,'live')['position']['latitude']==57
  assert sql('tracking_db',f"select latitude from courier_locations where shift_id='{point['shift']}'")=='57'
  assert position(parallel,'live')['position']['latitude']==58
