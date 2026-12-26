@@ -31,16 +31,18 @@ export function Details({
   return (
     <details className="extra">
       <summary>Подъезд, квартира и комментарий</summary>
-      {(Object.keys(names) as (keyof Extra)[]).map((k) => (
-        <label key={k}>
-          {names[k]}
-          <input
-            maxLength={k === "Note" ? 500 : 32}
-            value={value[k] || ""}
-            onChange={(e) => set({ ...value, [k]: e.target.value })}
-          />
-        </label>
-      ))}
+      <div className="detailFields">
+        {(Object.keys(names) as (keyof Extra)[]).map((k) => (
+          <label key={k}>
+            {names[k]}
+            <input
+              maxLength={k === "Note" ? 500 : 32}
+              value={value[k] || ""}
+              onChange={(e) => set({ ...value, [k]: e.target.value })}
+            />
+          </label>
+        ))}
+      </div>
     </details>
   );
 }
@@ -61,7 +63,7 @@ type Info = {
 export function Manage() {
   const [order, code] = location.hash.slice(1).split("/");
   return (
-    <section className="card">
+    <section className="card visitManage">
       <Order order={order} code={code} />
       <a href="/">Новая запись</a>
     </section>
@@ -195,10 +197,16 @@ export function Order({
                   onChange={(e) => move(e.target.value)}
                 />
               </label>
-              <button disabled={!until} onClick={() => run("move")}>
+              <button
+                className="primary"
+                disabled={!until}
+                onClick={() => run("move")}
+              >
                 Перенести
               </button>
-              <button onClick={() => run("cancel")}>Отменить визит</button>
+              <button className="cancelVisit" onClick={() => run("cancel")}>
+                Отменить визит
+              </button>
             </>
           )}
         </>

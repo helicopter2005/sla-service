@@ -1029,3 +1029,310 @@ nav a.staff {
     display: none;
   }
 }
+
+/* Shared directory and booking controls */
+.management .tabs {
+  margin: 0 0 16px;
+}
+.management .filters {
+  justify-content: flex-start;
+}
+.management .filters input {
+  flex: 1 1 270px;
+}
+.management .filters select {
+  flex: 1 1 230px;
+}
+.management .filters button {
+  flex: 1 1 auto;
+}
+.management .report summary,
+.extra summary {
+  color: #075749;
+  font-size: 16px;
+  font-weight: 650;
+}
+.management .report {
+  padding: 16px 20px;
+}
+.management .bar a {
+  color: var(--green);
+  font-weight: 600;
+}
+.management .shift > .bar:first-child > div {
+  flex: 1 1 220px;
+}
+.management h2 .badge {
+  vertical-align: middle;
+}
+.management .resource {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 17px 0;
+}
+.management .resource strong {
+  overflow-wrap: anywhere;
+}
+.management .resource small {
+  font-weight: 400;
+  line-height: 1.55;
+  color: #506572;
+}
+.management .resource button {
+  color: var(--green);
+  padding: 10px 15px;
+}
+.emptyList {
+  background: #f3f7f8;
+  padding: 18px;
+  border-radius: 12px;
+}
+.emptyList button {
+  display: inline-flex;
+}
+.management .editor {
+  width: min(590px, 100%);
+  scroll-padding-bottom: 100px;
+}
+.management .editor h2 {
+  margin-top: 5px;
+}
+.management .editor .actions {
+  position: sticky;
+  bottom: -1px;
+  background: white;
+  padding: 15px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.management .editor {
+  padding-bottom: 0;
+}
+.management .skillChoice,
+.management .kit-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin: 7px 0;
+  cursor: pointer;
+}
+.management .kit-choice {
+  display: grid;
+}
+.management .kit-choice label:first-child {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.management .editor input[type="checkbox"] {
+  flex: none;
+  margin: 0 8px 0 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.management .skillChoice:has(:checked),
+.management .kit-choice:has(:checked),
+.visitCheck {
+  background: #edf9f5;
+  border-color: #76b9a7;
+}
+.client .steps {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 15px 20px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+.steps button {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding: 0;
+  border: none;
+  font-size: inherit;
+}
+.client .steps [aria-current] {
+  font-weight: 700;
+}
+.client .form h3 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+}
+.client .tabs,
+.client .times {
+  margin-top: 8px;
+}
+.client .option {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.client .option strong,
+.client .summary strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.client .option small,
+.client .radio {
+  flex: none;
+}
+.client .times button.chosen,
+.client .tabs button.chosen {
+  color: white;
+  background: var(--green);
+}
+.client .summary {
+  background: white;
+  color: #142e40;
+  border: 1px solid var(--line);
+  position: sticky;
+  top: 16px;
+}
+.client .summary svg {
+  color: var(--green);
+  flex: none;
+}
+.client .summary small,
+.client .summary p,
+.client .form p:not([role]) {
+  color: #516879;
+}
+.client .summary > div:not(.diagram) {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.client .summary > div > div {
+  min-width: 0;
+}
+.client .actions {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  flex-wrap: wrap;
+}
+.visitCheck {
+  padding: 14px 16px;
+  color: #085949;
+  margin: 18px 0;
+  border-radius: 12px;
+  font-weight: 650;
+}
+.extra {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 18px 0;
+  color: #142e40;
+}
+.extra .detailFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.extra label:last-child {
+  grid-column: 1/-1;
+}
+.extra label {
+  margin: 6px 0;
+}
+.receipt button,
+.receipt .primary {
+  width: 100%;
+  margin: 12px auto;
+}
+.receipt .freshVisit,
+.visitManage a {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.visitManage {
+  max-width: 680px;
+  margin: auto;
+}
+.visitManage button,
+.orderInfo button {
+  margin: 10px 0;
+}
+.visitManage button {
+  width: 100%;
+}
+.visitManage .cancelVisit,
+.orderInfo .cancelVisit {
+  color: #a52a3c;
+}
+.visitManage a {
+  margin-top: 15px;
+}
+@media (max-width: 850px) {
+  .client .summary {
+    position: static;
+  }
+  .client .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .client .steps > div + div:before {
+    width: 22px;
+  }
+  .management .tabs button {
+    flex: auto;
+  }
+}
+@media (max-width: 600px) {
+  .management .shift,
+  .management .editor,
+  .client .form,
+  .client .summary,
+  .receipt {
+    padding: 16px;
+  }
+  .management .editor {
+    padding-bottom: 0;
+  }
+  .management .resource {
+    gap: 8px;
+  }
+  .management .resource button,
+  .management .tabs button {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .management .filters select {
+    max-width: 100%;
+  }
+  .management .kit-choice {
+    grid-template-columns: minmax(0, 1fr) 92px;
+  }
+  .client .steps {
+    padding: 12px 6px;
+    text-align: center;
+    gap: 5px;
+  }
+  .client .steps > div {
+    flex: 1;
+  }
+  .client .option {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 18px;
+    gap: 2px 10px;
+  }
+  .client .option i {
+    grid-row: 1/3;
+  }
+  .client .option small {
+    grid-column: 2;
+    margin: 0;
+  }
+  .client .option .radio {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .client .actions button {
+    flex: 1 1 auto;
+  }
+}

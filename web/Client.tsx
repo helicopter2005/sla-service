@@ -36,6 +36,7 @@ export default function Client({ services, branches, policy }: Catalog) {
     [active, setDay] = useState(""),
     [name, setName] = useState(""),
     [phone, setPhone] = useState("");
+  const [copyState, copied] = useState("");
   const [receipt, finish] = useState<Receipt>(),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
@@ -115,7 +116,7 @@ export default function Client({ services, branches, policy }: Catalog) {
   }
   if (receipt)
     return (
-      <section className="card success">
+      <section className="card success receipt">
         <CheckCircle2 size={54} />
         <h1>Заявка оформлена</h1>
         <h2>
@@ -128,10 +129,33 @@ export default function Client({ services, branches, policy }: Catalog) {
         <p>Номер заявки</p>
         <code>{receipt.order}</code>
         <p>Сохраните личную ссылку. Она даёт доступ к переносу и отмене.</p>
-        <a href={"/visit#" + receipt.order + "/" + receipt.code}>
+        <a
+          className="primary"
+          href={"/visit#" + receipt.order + "/" + receipt.code}
+        >
           Статус и управление визитом
         </a>
-        <a className="primary" href="/">
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                location.origin +
+                  "/visit#" +
+                  receipt.order +
+                  "/" +
+                  receipt.code,
+              );
+              copied("Личная ссылка скопирована");
+            } catch {
+              copied("Откройте статус и скопируйте адрес страницы.");
+            }
+          }}
+        >
+          Скопировать личную ссылку
+        </button>
+        <small role="status">{copyState}</small>
+        <a className="freshVisit" href="/">
           Новая запись
         </a>
       </section>
@@ -142,9 +166,26 @@ export default function Client({ services, branches, policy }: Catalog) {
       <h1>Вызов инженера</h1>
       <div className="steps">
         {["Услуга и адрес", "Дата и время", "Контакты"].map((s, i) => (
-          <div key={s} className={i <= step ? "current" : ""}>
+          <div
+            key={s}
+            aria-current={step === i ? "step" : undefined}
+            className={i <= step ? "current" : ""}
+          >
             <b>{i < step ? <Check /> : i + 1}</b>
-            {s}
+            {i < step ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (!i) select("");
+                  move(i);
+                }}
+              >
+                {s}
+              </button>
+            ) : (
+              s
+            )}
           </div>
         ))}
       </div>
@@ -159,7 +200,8 @@ export default function Client({ services, branches, policy }: Catalog) {
           <fieldset disabled={busy}>
             {step === 0 ? (
               <>
-                <h2>Какая услуга нужна?</h2>
+                <h2>Выберите услугу</h2>
+                <p>Затем укажите адрес, чтобы увидеть свободное время.</p>
                 {services.map((s) => {
                   const Icon = s.name.includes("Диаг")
                     ? Activity
@@ -174,7 +216,11 @@ export default function Client({ services, branches, policy }: Catalog) {
                       }
                       aria-pressed={service.id === s.id}
                       key={s.id}
-                      onClick={() => pick(s)}
+                      onClick={() => {
+                        pick(s);
+                        warn("");
+                        select("");
+                      }}
                     >
                       <i>
                         <Icon />
@@ -201,7 +247,10 @@ export default function Client({ services, branches, policy }: Catalog) {
             ) : step === 1 ? (
               <>
                 <h2>Когда вам удобно?</h2>
-                <p>Дней для записи · {policy.horizon} · время Тюмени</p>
+                <p>
+                  Время указано для Тюмени (UTC+5). Доступны даты в пределах{" "}
+                  {policy.horizon} дн.
+                </p>
                 {!days.length ? (
                   <p role="status">
                     На ближайшие дни нет свободных окон. Измените услугу или
@@ -209,11 +258,13 @@ export default function Client({ services, branches, policy }: Catalog) {
                   </p>
                 ) : (
                   <>
+                    <h3>Дата визита</h3>
                     <div className="tabs">
                       {days.map((d) => (
                         <button
                           type="button"
                           key={d}
+                          aria-pressed={active === d}
                           className={active === d ? "chosen" : ""}
                           onClick={() => {
                             setDay(d);
@@ -224,6 +275,7 @@ export default function Client({ services, branches, policy }: Catalog) {
                         </button>
                       ))}
                     </div>
+                    <h3>Время начала</h3>
                     <div className="times">
                       {slots
                         .filter((t) => day(t) === active)
@@ -231,6 +283,7 @@ export default function Client({ services, branches, policy }: Catalog) {
                           <button
                             type="button"
                             key={t}
+                            aria-pressed={selected === t}
                             className={selected === t ? "chosen" : ""}
                             onClick={() => select(t)}
                           >
@@ -245,7 +298,15 @@ export default function Client({ services, branches, policy }: Catalog) {
               <>
                 <h2>Как с вами связаться?</h2>
                 <p>Для испытаний используйте вымышленные данные.</p>
-                <Details value={extra} set={details} />
+                <div className="visitCheck">
+                  <strong>
+                    {date(selected)} · {clock(selected)} –{" "}
+                    {clock(plus(selected, service.minutes))}
+                  </strong>
+                  <small>
+                    {service.name} · {address}
+                  </small>
+                </div>
                 <label>
                   Имя
                   <input
@@ -293,9 +354,16 @@ export default function Client({ services, branches, policy }: Catalog) {
                 {name && !validName && (
                   <p role="alert">Укажите имя буквами, до 100 символов.</p>
                 )}
+                <Details value={extra} set={details} />
               </>
             )}
             {error && <p role="alert">{error}</p>}
+            {step === 1 && selected && (
+              <div className="visitCheck" role="status">
+                Визит {date(selected)} · {clock(selected)} –{" "}
+                {clock(plus(selected, service.minutes))}
+              </div>
+            )}
             <div className="actions">
               {step > 0 && (
                 <button
@@ -309,20 +377,22 @@ export default function Client({ services, branches, policy }: Catalog) {
                   Назад
                 </button>
               )}
-              <button
-                className="primary"
-                disabled={
-                  busy ||
-                  !address ||
-                  (step === 1 && !selected) ||
-                  (step === 2 && (!validName || !validPhone))
-                }
-              >
-                {busy
-                  ? "Подождите…"
-                  : ["Найти время", "Продолжить", "Подтвердить запись"][step]}
-                <ArrowRight />
-              </button>
+              {!(step === 1 && !days.length) && (
+                <button
+                  className="primary"
+                  disabled={
+                    busy ||
+                    !address ||
+                    (step === 1 && !selected) ||
+                    (step === 2 && (!validName || !validPhone))
+                  }
+                >
+                  {busy
+                    ? "Подождите…"
+                    : ["Найти время", "Продолжить", "Подтвердить запись"][step]}
+                  <ArrowRight />
+                </button>
+              )}
             </div>
           </fieldset>
         </form>

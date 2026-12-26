@@ -106,6 +106,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [note, say] = useState("");
+  const [query, search] = useState("");
   const [people, users] = useState<{ ID: string; Username: string }[]>([]);
   useEffect(() => {
     if (sso && !op)
@@ -226,6 +227,63 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     skill: r.skills || [],
     shift: r.shifts || [],
   };
+  const descriptions = {
+    branch: "Отделение для выезда определяется по адресу клиента.",
+    engineer:
+      "Выберите отделение. В карточке инженера укажите учётную запись и навыки.",
+    service:
+      "Укажите длительность визита, необходимые навыки и комплект на одну заявку.",
+    equipment:
+      "Расходные материалы списываются после работы. Инструменты возвращаются на склад.",
+    skill:
+      "Назначьте навык инженеру и укажите его в услугах, для которых он нужен.",
+    shift: "",
+  };
+  function info(kind: Kind, x: Row) {
+    if (kind === "equipment")
+      return x.is_consumable ? "Расходный материал" : "Многоразовый инструмент";
+    if (kind === "branch")
+      return x.id === branch ? "Выбрано для работы с инженерами" : "";
+    if (kind !== "engineer" && kind !== "service") return "";
+    const ids =
+      kind === "engineer"
+        ? (r.engineerSkills || []).filter((s) => s.courier_id === x.id)
+        : (r.serviceSkills || []).filter((s) => s.service_id === x.id);
+    const skills = lists.skill
+      .filter((s) => ids.some((k) => k.skill_id === s.id))
+      .map((s) => s.name);
+    const kit = (r.requirements || [])
+      .filter((k) => k.service_id === x.id)
+      .map(
+        (k) =>
+          (lists.equipment.find((e) => e.id === k.equipment_id)?.name ||
+            "Позиция") +
+          " × " +
+          k.quantity,
+      );
+    return [
+      skills.join(", ") ||
+        (kind === "engineer"
+          ? "Навыки не указаны"
+          : "Без требований к навыкам"),
+      kind === "engineer"
+        ? x.employee
+          ? "Аккаунт привязан"
+          : "Нет привязки к аккаунту"
+        : kit.join(", "),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  const visible =
+    tab === "plan"
+      ? []
+      : lists[tab].filter((x) =>
+          tab === "shift"
+            ? x.branch_id === branch && x.start_at && day(x.start_at) === date
+            : (tab !== "engineer" || x.branch === branch) &&
+              x.name.toLowerCase().includes(query.trim().toLowerCase()),
+        );
   const who = (id?: string) =>
     lists.engineer.find((x) => x.id === id)?.name || "Инженер";
   const stock = (r.stock || []).filter((x) => x.shift_id === draft?.id);
@@ -342,7 +400,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     });
   }
   return (
-    <div className={op ? "desk operations" : "desk"}>
+    <div className={op ? "desk operations" : "desk management"}>
       <div className="bar">
         <div>
           <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
@@ -390,8 +448,10 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           ).map((t) => (
             <button
               key={t}
+              aria-current={tab === t ? "page" : undefined}
               className={tab === t ? "chosen" : ""}
               onClick={() => {
+                search("");
                 show(t);
                 warn("");
                 say("");
@@ -402,10 +462,24 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           ))}
         </div>
         <div className="toolbar filters">
+          {!op && (
+            <input
+              type="search"
+              aria-label="Поиск по названию или имени"
+              placeholder={
+                tab === "engineer" ? "Поиск по имени" : "Поиск по названию"
+              }
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          )}
           <select
             value={branch}
             aria-label="Отделение"
-            onChange={(e) => choose(e.target.value)}
+            onChange={(e) => {
+              search("");
+              choose(e.target.value);
+            }}
           >
             {data.branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -530,12 +604,19 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         ) : (
           <section className="card shift">
             <div className="bar">
-              <h2>{kinds[tab]}</h2>
+              <div>
+                <h2>
+                  {kinds[tab]}{" "}
+                  {!op && <span className="badge">{visible.length}</span>}
+                </h2>
+                {!op && <small>{descriptions[tab]}</small>}
+              </div>
               <button
                 className="primary"
                 onClick={() => {
                   warn("");
                   give(false);
+                  search("");
                   edit({});
                 }}
               >
@@ -543,73 +624,78 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 Добавить
               </button>
             </div>
-            {lists[tab]
-              .filter((x) =>
-                tab === "shift"
-                  ? x.branch_id === branch &&
-                    x.start_at &&
-                    day(x.start_at) === date
-                  : tab !== "engineer" || x.branch === branch,
-              )
-              .map((x) => (
-                <div className="bar resource" key={x.id}>
-                  <strong>
-                    {tab === "shift"
-                      ? who(x.courier_id) +
-                        " · " +
-                        clock(x.start_at!) +
-                        " – " +
-                        clock(x.end_at!)
-                      : x.name}
-                    {x.minutes ? " · " + x.minutes + " мин" : ""}
-                  </strong>
-                  {tab === "shift" && x.status === "active" && (
-                    <button
-                      onClick={() => {
-                        if (
-                          confirm(
-                            "Все работы завершены и остаток комплекта сдан?",
-                          )
+            {!op && !visible.length && (
+              <p className="emptyList">
+                {query ? (
+                  <>
+                    Ничего не найдено.{" "}
+                    <button onClick={() => search("")}>Сбросить поиск</button>
+                  </>
+                ) : (
+                  "Пока нет записей. Нажмите «Добавить», чтобы создать первую."
+                )}
+              </p>
+            )}
+            {visible.map((x) => (
+              <div className="bar resource" key={x.id}>
+                <strong>
+                  {tab === "shift"
+                    ? who(x.courier_id) +
+                      " · " +
+                      clock(x.start_at!) +
+                      " – " +
+                      clock(x.end_at!)
+                    : x.name}
+                  {x.minutes ? " · " + x.minutes + " мин" : ""}
+                  {!op && <small>{info(tab, x)}</small>}
+                </strong>
+                {tab === "shift" && x.status === "active" && (
+                  <button
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Все работы завершены и остаток комплекта сдан?",
                         )
-                          change("warehouse", {
-                            action: "close",
-                            branch,
-                            shift: x.id,
-                          });
-                      }}
-                    >
-                      Принять остаток и закрыть
-                    </button>
-                  )}
-                  {tab === "shift" && x.status === "planned" && (
-                    <button
-                      onClick={() => {
-                        warn("");
-                        give(true);
-                        edit(x);
-                      }}
-                    >
-                      Выдать комплект
-                    </button>
-                  )}
-                  {(tab !== "shift" || x.status === "planned") && (
-                    <button
-                      onClick={() => {
-                        warn("");
-                        give(false);
-                        edit(x);
-                      }}
-                    >
-                      Изменить
-                    </button>
-                  )}
-                  {tab === "shift" && x.status !== "planned" && (
-                    <small>
-                      {x.status === "active" ? "На смене" : "Смена завершена"}
-                    </small>
-                  )}
-                </div>
-              ))}
+                      )
+                        change("warehouse", {
+                          action: "close",
+                          branch,
+                          shift: x.id,
+                        });
+                    }}
+                  >
+                    Принять остаток и закрыть
+                  </button>
+                )}
+                {tab === "shift" && x.status === "planned" && (
+                  <button
+                    onClick={() => {
+                      warn("");
+                      give(true);
+                      edit(x);
+                    }}
+                  >
+                    Выдать комплект
+                  </button>
+                )}
+                {(tab !== "shift" || x.status === "planned") && (
+                  <button
+                    onClick={() => {
+                      warn("");
+                      give(false);
+                      edit(x);
+                    }}
+                  >
+                    Изменить
+                  </button>
+                )}
+                {tab === "shift" && x.status !== "planned" && (
+                  <small>
+                    {x.status === "active" ? "На смене" : "Смена завершена"}
+                  </small>
+                )}
+              </div>
+            ))}
           </section>
         )}
       </fieldset>
@@ -623,7 +709,15 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
               save(e.currentTarget);
             }}
           >
+            {!op && (
+              <div className="eyebrow">
+                {draft.id ? "Редактирование" : "Новая запись"}
+              </div>
+            )}
             <h2>{issue ? "Выдача комплекта" : kinds[tab]}</h2>
+            {tab === "engineer" && (
+              <p>{data.branches.find((b) => b.id === branch)?.name}</p>
+            )}
             {issue ? (
               <>
                 <p>Выдача запускает смену. Проверьте количество и резерв.</p>
@@ -782,11 +876,15 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                   </label>
                 )}
                 {(tab === "service" || tab === "engineer") && (
-                  <h3>Навыки · выберите один или несколько</h3>
+                  <h3>
+                    {tab === "engineer"
+                      ? "Навыки инженера"
+                      : "Необходимые навыки"}
+                  </h3>
                 )}
                 {(tab === "service" || tab === "engineer") &&
                   lists.skill.map((x) => (
-                    <label key={x.id}>
+                    <label className="skillChoice" key={x.id}>
                       <input
                         type="checkbox"
                         name="skills"
