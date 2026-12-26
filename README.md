@@ -59,12 +59,13 @@ docker compose --profile roads stop
 
 ## Документация
 
+- [Актуальный PDF с 11 артефактами планирования](output/pdf/SLA_Service_11_Artifacts_v1.0.pdf)
 - [11 артефактов и стандарты](docs/evidence.md) · [ИСР, US, EP и проверки](docs/traceability.md)
 - [Дорожная карта](ROADMAP.md) · [риски](docs/risks.md) · [шаблоны](docs/templates.md)
 - [Архитектура и решения](docs/architecture.md) · [сверка полей](docs/database.md)
 - [Результаты локальной проверки](docs/local.log) · [OSRM](docs/roads.log)
 
-GitLab CI требует выделенного одноразового Linux shell runner с Docker Compose, Python 3 и свободными портами. Реальный pipeline не запускался. Для проверки OpenAPI использован python -m openapi_spec_validator contracts/openapi/v1/sla.json. В CI настроен отдельный линтер.
+Проверки проекта выполняются в GitHub Actions. [Успешный прогон CI](https://github.com/helicopter2005/sla-service/actions/runs/51975087814)
 
 ## Ресурсы смены • ИСР 3.1
 
