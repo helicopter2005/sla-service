@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-spec={'openapi':'3.0.3','info':{'title':'SLA Service • draft / mock','version':'1.0.0'},'components':{'securitySchemes':{'employee':{'type':'http','scheme':'basic'}}},'paths':{}}
+spec={'openapi':'3.0.3','info':{'title':'SLA Service • Keycloak','version':'1.0.0'},'components':{'securitySchemes':{'employee':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}}},'paths':{}}
 def schema(v):
  if isinstance(v,dict):return dict(type='object',properties={k:schema(a) for k,a in v.items()},required=list(v))
  if isinstance(v,list):return dict(type='array',items=schema(v[0]))
@@ -114,4 +114,21 @@ for action in ('resources','create','edit'):
 props=spec['paths']['/v1/book']['post']['requestBody']['content']['application/json']['schema']['properties']
 props['contact']['pattern']=r'^(?:(?:\+7|8)[ -]?)?(?:\([0-9]{3}\)|[0-9]{3})[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?[0-9]{2}$'
 props['name']['maxLength']=100
+policy=dict(factor=1.8,horizon=5,step=30,preparation=30,target=95)
+op(1,1,'policy',policy,policy,'admin')
+op(1,1,'activity',None,[dict(id=1,action="update",at=t)],'admin')
+op(1,1,'warehouse',dict(branch=uid),dict(items=[dict(name='Роутер',id=uid,quantity=1)],history=[dict(delta=1,at=t)]),'dispatcher')
+op(1,4,'access',None,dict(issuer='http://127.0.0.1:8105/realms/sla'))
+op(1,4,'employees',None,[dict(ID=uid,Username='engineer')],'admin')
+op(5,3,'fleet-position',dict(order=uid),dict(state='stale'),'dispatcher')
+for a in ('card','manage'):
+ op(1,1,a,dict(order=uid,code=uid) if a=='manage' else dict(order=uid),dict(Status='confirmed',Window=t,Address='Тюмень'),'dispatcher' if a=='card' else '')
+ body=spec['paths']['/v1/'+a]['post']['requestBody']['content']['application/json']['schema']
+ body['properties'].update(action=dict(type='string',enum=['cancel','move']+(['edit'] if a=='card' else [])),until=dict(type='string',format='date-time'))
+for a in ('access','employees','activity','plan'):
+ spec['paths']['/v1/'+a]['post']['description']+=' POST с пустым объектом JSON.'
+book=spec['paths']['/v1/book']['post']
+book['responses']['200']['content']['application/json']['schema']['properties']['code']=dict(type='string',format='uuid')
+props['details']=dict(type='object',properties={k:dict(type='string') for k in ('Apartment','Floor','Entrance','Intercom','Note')})
+spec['paths']['/v1/warehouse']['post']['requestBody']['content']['application/json']['schema']['properties'].update(action=dict(type='string',enum=['adjust','close']),delta=dict(type='integer'),shift=schema(uid),equipment=schema(uid))
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')
