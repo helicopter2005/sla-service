@@ -85,8 +85,8 @@ with sync_playwright() as pw:
     btn(d,'Добавить').wait_for()
     def shift(start,end,ok):
         btn(d,'Добавить').click()
-        d.get_by_label('Начало').fill(tomorrow+'T'+start)
-        d.get_by_label('Конец').fill(tomorrow+'T'+end)
+        d.get_by_label('Начало',exact=True).fill(start)
+        d.get_by_label('Конец',exact=True).fill(end)
         if ok:
             for item in ['Роутер','Коннектор RJ-45']:
                 d.get_by_role('checkbox',name=item).check()
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
             save(d)
         else:
             btn(d,'Сохранить').click()
-            d.get_by_text('Инженер уже занят',exact=False).wait_for()
+            d.get_by_text('уже занят',exact=False).wait_for()
             btn(d,'Назад').click()
     if not d.locator('.resource').count():shift('09:00','13:00',True)
     for start,end in [('09:00','13:00'),('10:00','11:00'),('08:00','14:00'),('12:00','14:00')]:
@@ -102,9 +102,9 @@ with sync_playwright() as pw:
     if d.locator('.resource').count()==1:shift('13:00','18:00',True)
     expect(d.locator('.resource')).to_have_count(2)
     btn(d.locator('.resource').filter(has_text='13:00 – 18:00'),'Изменить').click()
-    d.get_by_label('Начало').fill(tomorrow+'T12:59')
+    d.get_by_label('Начало',exact=True).fill('12:59')
     btn(d,'Сохранить').click()
-    d.get_by_text('Инженер уже занят',exact=False).wait_for()
+    d.get_by_text('уже занят',exact=False).wait_for()
     btn(d,'Назад').click()
     data=resources()
     shifts=data['resources']['shifts']
@@ -145,8 +145,9 @@ with sync_playwright() as pw:
     start=datetime.now(timezone(timedelta(hours=5)))-timedelta(minutes=10)
     d.get_by_label('Дата смены').fill(start.date().isoformat())
     btn(d,'Добавить').click()
-    d.get_by_label('Начало').fill(start.isoformat(timespec='minutes')[:16])
-    d.get_by_label('Конец').fill((start+timedelta(hours=2)).isoformat(timespec='minutes')[:16])
+    d.get_by_label('Начало',exact=True).fill(start.strftime('%H:%M'))
+    d.get_by_label('Дата окончания',exact=True).fill((start+timedelta(hours=2)).date().isoformat())
+    d.get_by_label('Конец',exact=True).fill((start+timedelta(hours=2)).strftime('%H:%M'))
     d.get_by_role('checkbox',name='Роутер').check()
     d.get_by_label('Количество Роутер').fill('2')
     save(d)

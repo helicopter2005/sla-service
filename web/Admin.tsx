@@ -66,6 +66,83 @@ const kinds = {
 };
 type Kind = keyof typeof kinds;
 const local = (t: string) => day(t) + "T" + clock(t);
+const fullDate = (iso: string) => iso.split("-").reverse().join(".");
+const dayMilliseconds = 24 * 60 * 60 * 1000;
+const dateOffset = (iso: string, days: number) =>
+  new Date(Date.parse(iso) + days * dayMilliseconds).toISOString().slice(0, 10);
+const fullShiftTime = (time: string) => fullDate(day(time)) + " " + clock(time);
+
+function ShiftDates({ start, end }: { start: string; end: string }) {
+  const [startDay, setStartDay] = useState(start.slice(0, 10));
+  const [endDay, setEndDay] = useState(end.slice(0, 10));
+  const [startTime, setStartTime] = useState(start.slice(11));
+  const [endTime, setEndTime] = useState(end.slice(11));
+  return (
+    <div className="shiftDates">
+      <strong>Дата и время смены · Тюмень</strong>
+      <div className="shiftDateRow">
+        <label>
+          Дата начала
+          <input
+            required
+            type="date"
+            value={startDay}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next) {
+                const offset =
+                  startDay && endDay
+                    ? (Date.parse(endDay) - Date.parse(startDay)) /
+                      dayMilliseconds
+                    : 0;
+                setEndDay(dateOffset(next, Math.max(0, offset)));
+              }
+              setStartDay(next);
+            }}
+          />
+        </label>
+        <label>
+          Начало
+          <input
+            required
+            type="time"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="shiftDateRow">
+        <label>
+          Дата окончания
+          <input
+            required
+            type="date"
+            min={startDay}
+            value={endDay}
+            onChange={(e) => setEndDay(e.target.value)}
+          />
+        </label>
+        <label>
+          Конец
+          <input
+            required
+            type="time"
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+          />
+        </label>
+      </div>
+      {startDay && endDay && (
+        <p className="notice">
+          Интервал · {fullDate(startDay)} {startTime} — {fullDate(endDay)}{" "}
+          {endTime}
+        </p>
+      )}
+      <input type="hidden" name="start" value={startDay + "T" + startTime} />
+      <input type="hidden" name="end" value={endDay + "T" + endTime} />
+    </div>
+  );
+}
 function EquipmentChoice({ item, initial }: { item: Row; initial: number }) {
   const [enabled, toggle] = useState(initial > 0);
   return (
@@ -171,11 +248,12 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       run(() => load());
     }
   }, [branch, date, op ? tab : null]);
-  async function change(path: string, body: unknown) {
+  async function change(path: string, body: unknown, savedDay?: string) {
     await run(async () => {
       await post(path, body, auth);
       edit(undefined);
       await load();
+      if (savedDay) setDate(savedDay);
       say("Изменения сохранены");
     });
   }
@@ -367,29 +445,46 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     if (issue)
       return change("issue", { shift: draft?.id, quantities: equipment });
     if (tab === "equipment") values.consumable = form.has("consumable");
+    const savedDay =
+      tab === "shift" ? String(values.start).slice(0, 10) : undefined;
     if (tab === "shift") {
       const a = Date.parse(String(values.start)),
         b = Date.parse(String(values.end));
-      if (b <= a + Number(values.minutes) * 60000) {
+      if (
+        !Number.isFinite(a) ||
+        !Number.isFinite(b) ||
+        b <= a + Number(values.minutes) * 60000
+      ) {
         warn("Конец смены должен быть позже окончания подготовки.");
         return;
       }
-      const conflict = lists.shift.find(
-        (x) =>
-          x.id !== draft?.id &&
-          (x.status === "planned" || x.status === "active") &&
-          x.courier_id === (draft?.courier_id || values.engineer) &&
-          Date.parse(x.start_at!) < b &&
-          Date.parse(x.end_at!) > a,
-      );
-      if (conflict) {
-        warn(
-          "Инженер уже занят с " +
-            local(conflict.start_at!).replace("T", " ") +
-            " до " +
-            local(conflict.end_at!).replace("T", " "),
-        );
+      const count = draft?.id ? 1 : Number(values.days || 1);
+      if (count > 1 && b - a > dayMilliseconds) {
+        warn("При повторении по дням смены длиннее суток пересекаются.");
         return;
+      }
+      for (let offset = 0; offset < count; offset++) {
+        const conflict = lists.shift.find(
+          (x) =>
+            x.id !== draft?.id &&
+            (x.status === "planned" || x.status === "active") &&
+            x.courier_id === (draft?.courier_id || values.engineer) &&
+            Date.parse(x.start_at!) < b + offset * dayMilliseconds &&
+            Date.parse(x.end_at!) > a + offset * dayMilliseconds,
+        );
+        if (conflict) {
+          warn(
+            who(conflict.courier_id) +
+              " уже занят с " +
+              fullShiftTime(conflict.start_at!) +
+              " до " +
+              fullShiftTime(conflict.end_at!) +
+              (conflict.status === "planned"
+                ? " · запланированная смена. Измените её в списке или выберите другое время."
+                : " · активная смена."),
+          );
+          return;
+        }
       }
     }
     if (draft?.id) {
@@ -418,7 +513,11 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         values.equipment = equipment;
       if (tab === "service" && values.minutes === draft.minutes)
         delete values.minutes;
-      return change("edit", { kind: tab, id: draft.id, changes: values });
+      return change(
+        "edit",
+        { kind: tab, id: draft.id, changes: values },
+        savedDay,
+      );
     }
     if (tab === "shift" && Number(values.days) > 1) {
       const days = Number(values.days);
@@ -446,18 +545,23 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         } finally {
           edit(undefined);
           await load();
+          if (created && savedDay) setDate(savedDay);
           say("Создано смен: " + created + " из " + days);
         }
       });
     }
     delete values.days;
-    return change("create", {
-      ...values,
-      kind: tab,
-      skills: form.getAll("skills"),
-      equipment,
-      ...(["engineer", "shift"].includes(tab) ? { branch } : {}),
-    });
+    return change(
+      "create",
+      {
+        ...values,
+        kind: tab,
+        skills: form.getAll("skills"),
+        equipment,
+        ...(["engineer", "shift"].includes(tab) ? { branch } : {}),
+      },
+      savedDay,
+    );
   }
   return (
     <div className={op ? "desk operations" : "desk management"}>
@@ -677,6 +781,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                   {!op && <span className="badge">{visible.length}</span>}
                 </h2>
                 {!op && <small>{descriptions[tab]}</small>}
+                {tab === "shift" && date && (
+                  <small>{fullDate(date)} · время Тюмени</small>
+                )}
               </div>
               <button
                 className="primary"
@@ -692,6 +799,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 Добавить
               </button>
             </div>
+            {tab === "shift" && !visible.length && (
+              <p>На выбранную дату смен нет.</p>
+            )}
             {!op && !visible.length && (
               <p className="emptyList">
                 {query ? (
@@ -825,7 +935,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                           onClick={() => {
                             const question = expired
                               ? "Отменить просроченные визиты без выезда и закрыть смену?" +
-                                (held && !x.finish_on_site ? " Подтвердите, что остаток уже сдан." : "")
+                                (held && !x.finish_on_site
+                                  ? " Подтвердите, что остаток уже сдан."
+                                  : "")
                               : held && !x.finish_on_site
                                 ? "Подтвердите фактическую сдачу остатка и закройте смену."
                                 : "Закрыть смену?";
@@ -901,7 +1013,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       {draft && tab !== "warehouse" && tab !== "plan" && (
         <div className="overlay">
           <form
-            className="card editor"
+            className={"card editor" + (tab === "shift" ? " shiftEditor" : "")}
             role="dialog"
             onSubmit={(e) => {
               e.preventDefault();
@@ -1090,30 +1202,18 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                         />
                       </label>
                     )}
-                    <label>
-                      Начало
-                      <input
-                        required
-                        type="datetime-local"
-                        name="start"
-                        defaultValue={
-                          draft.start_at
-                            ? local(draft.start_at)
-                            : date + "T09:00"
-                        }
-                      />
-                    </label>
-                    <label>
-                      Конец
-                      <input
-                        required
-                        type="datetime-local"
-                        name="end"
-                        defaultValue={
-                          draft.end_at ? local(draft.end_at) : date + "T18:00"
-                        }
-                      />
-                    </label>
+                    <ShiftDates
+                      start={
+                        draft.start_at
+                          ? local(draft.start_at)
+                          : (date || day(new Date().toISOString())) + "T09:00"
+                      }
+                      end={
+                        draft.end_at
+                          ? local(draft.end_at)
+                          : (date || day(new Date().toISOString())) + "T18:00"
+                      }
+                    />
                   </>
                 )}
                 {(tab === "shift" || tab === "service") && (

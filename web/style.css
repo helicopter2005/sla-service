@@ -1384,3 +1384,27 @@ nav a.staff {
 .visitTiming.overdue {
   color: #9c2040;
 }
+
+.overlay .shiftEditor {
+  max-width: 580px;
+}
+.shiftDates {
+  margin: 18px 0;
+}
+.shiftDateRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(105px, 0.7fr);
+  gap: 12px;
+}
+.shiftDateRow input {
+  width: 100%;
+  padding-inline: 8px;
+  min-width: 0;
+}
+.shiftDateRow label {
+  margin-top: 9px;
+  min-width: 0;
+}
+.shiftDates .notice {
+  overflow-wrap: anywhere;
+}
