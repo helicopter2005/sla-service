@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Map, Marker, Popup, LngLatBounds } from "maplibre-gl";
 import { cityStyle } from "./Map";
+import { visitTiming } from "./visitTiming";
 import { post, type Route } from "./api";
 const clock = (s: string) =>
   new Date(s).toLocaleTimeString("ru", {
@@ -107,10 +108,12 @@ export default function Board({
   routes,
   auth,
   openOrder,
+  now,
 }: {
   routes: Route[];
   auth: string;
   openOrder: (id: string) => void;
+  now: number;
 }) {
   const [id, select] = useState("");
   const [visit, focus] = useState("");
@@ -143,6 +146,7 @@ export default function Board({
       <div className="keyline">
         <span>По плану</span>
         <span className="risk">Риск опоздания</span>
+        <span className="overdue">Окно истекло или отмечено опоздание</span>
         <span className="done">Завершено</span>
       </div>
       <div
@@ -186,17 +190,10 @@ export default function Board({
                     width: pct(Date.parse(r.End) - Date.parse(r.Ready)),
                   }}
                 />
-                {r.Jobs.map((j) => {
+                {r.Jobs.map((j, index) => {
+                  const timing = visitTiming(j, r, index, now);
                   const state =
-                    j.Status === "completed"
-                      ? "done"
-                      : !j.Arrived &&
-                          Math.max(
-                            Date.now(),
-                            Date.parse(j.Forecast || j.Start),
-                          ) > Date.parse(j.Start)
-                        ? "risk"
-                        : "";
+                    timing?.tone ?? (j.Status === "completed" ? "done" : "");
                   const title =
                     clock(j.Start) +
                     " – " +
@@ -204,7 +201,8 @@ export default function Board({
                     " · " +
                     j.Service +
                     " · " +
-                    j.Address;
+                    j.Address +
+                    (timing ? " · " + timing.label : "");
                   return (
                     <button
                       key={j.ID}

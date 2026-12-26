@@ -83,7 +83,12 @@ for action in ('schedule','optimize','cancel','delay'):
  if action=='delay':request.update(shift=uid,until=t)
  op(1,1,action,request,dict(status='current',routes=[dict(ID=uid,Engineer=uid,Version=1)],seconds=0,moved=0),'dispatcher')
  item=spec['paths']['/v1/'+action]['post']
- item['description']='Dispatch. Диспетчер. UUID отделения, местная дата начала смены. Задержка до until RFC3339 по shift или order. Повторить чтение schedule перед новым изменением. 409 без записи при конфликте.'
+ item['description']={
+  'schedule':'Показать смены, визиты и версии плана по отделению и дате Тюмени.',
+  'optimize':'Пересчитать план отделения с сохранением согласованных окон и закреплений. При конфликте изменения отклоняются.',
+  'cancel':'Отменить будущий визит и освободить резерв. Укажите order.',
+  'delay':'Передайте until в RFC3339 и ровно один идентификатор. shift означает время, с которого инженер снова доступен. order означает ожидаемое окончание текущего визита в статусе in_progress. Система попробует сохранить окна. При конфликте изменение отклоняется.'
+ }[action]
  if action=='delay':
   req=item['requestBody']['content']['application/json']['schema']
   req['properties']['order']=dict(type='string')
@@ -93,7 +98,11 @@ body=create['requestBody']['content']['application/json']['schema']
 body['properties']['employee']=dict(type='string',format='uuid',description='UUID сотрудника Auth для инженера')
 for action in ('status','plan'):
  item=spec['paths']['/v1/'+action]['post']
- item['description']='Dispatch. Только свои назначения по UUID сотрудника Auth. RFC3339, координаты longitude/latitude, секунды. Повторять неизменённое событие с тем же eventId. При 409 перечитать план и проверить очередность.'
+ item['description']=(
+  'Собственный план инженера. Скопируйте shift и version из активной смены, order из первого незавершённого визита. Передайте их в POST /v1/status.'
+  if action=='plan' else
+  'Для первого незавершённого визита активной смены. Порядок en_route → arrived → in_progress → completed. Используйте данные из plan, новый UUID eventId для каждого перехода и текущее recordedAt в RFC3339. Точный повтор с тем же eventId вернёт duplicate. При 409 сверяйте версию, последовательность, время и статус смены.'
+ )
  if action=='status':
   props=item['requestBody']['content']['application/json']['schema']['properties']
   props['status']['enum']=['en_route','arrived','in_progress','completed']

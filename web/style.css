@@ -1368,3 +1368,19 @@ nav a.staff {
   margin: 0 9px 0 0;
   vertical-align: middle;
 }
+
+.board .risk {
+  --tone: #925406;
+}
+.board .overdue {
+  --tone: #ac2745;
+}
+.visitTiming {
+  font-weight: 650;
+}
+.visitTiming.risk {
+  color: #854d0e;
+}
+.visitTiming.overdue {
+  color: #9c2040;
+}

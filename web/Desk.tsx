@@ -3,6 +3,7 @@ import Admin from "./Admin";
 import { Order } from "./Order";
 import Board from "./Board";
 import Reports from "./Reports";
+import { visitTiming } from "./visitTiming";
 import { useEffect, useState } from "react";
 import {
   Clock3,
@@ -53,6 +54,11 @@ export default function Desk({ branches, policy }: Catalog) {
   const [section, openSection] = useState<"shift" | "plan" | "warehouse">();
   const [selected, card] = useState("");
   const [auto, watch] = useState(false);
+  const [currentTime, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const q = { branch, day: date };
   async function login() {
     wait(true);
@@ -165,12 +171,17 @@ export default function Desk({ branches, policy }: Catalog) {
       />
     );
   const jobs = routes.flatMap((s) => s.Jobs);
-  const delayed = jobs.filter(
-    (j) =>
-      j.Forecast ||
-      (!["completed", "in_progress", "arrived"].includes(j.Status) &&
-        Date.parse(j.Start) < Date.now()),
+  const timing = new Map(
+    routes.flatMap((route) =>
+      route.Jobs.map(
+        (job, index) =>
+          [job.ID, visitTiming(job, route, index, currentTime)] as const,
+      ),
+    ),
   );
+  const deviations = jobs.filter(
+    (job) => timing.get(job.ID) || job.Forecast,
+  ).length;
   return (
     <div className="desk operations">
       <div className="bar">
@@ -241,7 +252,7 @@ export default function Desk({ branches, policy }: Catalog) {
               icon: TriangleAlert,
               title: "Отклонения",
               n:
-                delayed.length +
+                deviations +
                 routes.filter(
                   (r) => r.Available && Date.parse(r.Available) > Date.now(),
                 ).length,
@@ -271,7 +282,12 @@ export default function Desk({ branches, policy }: Catalog) {
           Обновлять каждые 30 секунд
         </label>
         {routes.length > 0 && (
-          <Board openOrder={card} auth={auth} routes={routes} />
+          <Board
+            openOrder={card}
+            auth={auth}
+            routes={routes}
+            now={currentTime}
+          />
         )}
         <Reports
           target={policy.target}
@@ -326,10 +342,12 @@ export default function Desk({ branches, policy }: Catalog) {
                       {s.Version}
                     </small>
                   </div>
-                  <button onClick={() => prompt({ kind: "delay", shift: s })}>
-                    <Clock3 />
-                    Задержка смены
-                  </button>
+                  {Date.parse(s.End) > currentTime && (
+                    <button onClick={() => prompt({ kind: "delay", shift: s })}>
+                      <Clock3 />
+                      Задержка смены
+                    </button>
+                  )}
                 </div>
                 {s.Available && (
                   <p className="notice">Доступен с {clock(s.Available)}</p>
@@ -349,14 +367,16 @@ export default function Desk({ branches, policy }: Catalog) {
                     </div>
                     <div>
                       <span
-                        className={
-                          "badge " + (delayed.includes(j) ? "late" : "")
-                        }
+                        className={"badge " + (timing.get(j.ID) ? "late" : "")}
                       >
                         {labels[j.Status] || j.Status}
                       </span>
-                      {delayed.includes(j) && (
-                        <small className="riskText">Риск опоздания</small>
+                      {timing.get(j.ID) && (
+                        <small
+                          className={"visitTiming " + timing.get(j.ID)?.tone}
+                        >
+                          {timing.get(j.ID)?.label}
+                        </small>
                       )}
                       {j.Arrived && <small>Прибыл в {clock(j.Arrived)}</small>}
                       {j.Forecast && (
@@ -460,15 +480,24 @@ export default function Desk({ branches, policy }: Catalog) {
                 : date}
             </p>
             {action.kind === "delay" ? (
-              <label>
-                Доступен с (Тюмень)
-                <input
-                  required
-                  type="datetime-local"
-                  value={until}
-                  onChange={(e) => delay(e.target.value)}
-                />
-              </label>
+              <>
+                <p>
+                  {action.job
+                    ? "Укажите, когда закончится текущая работа. Система пересчитает следующие визиты."
+                    : "Укажите, с какого времени инженер сможет выезжать. Система попробует сохранить согласованные окна и при необходимости переназначить будущие визиты."}
+                </p>
+                <label>
+                  {action.job
+                    ? "Прогноз окончания работ (Тюмень)"
+                    : "Инженер доступен с (Тюмень)"}
+                  <input
+                    required
+                    type="datetime-local"
+                    value={until}
+                    onChange={(e) => delay(e.target.value)}
+                  />
+                </label>
+              </>
             ) : (
               <p>
                 Заявка будет снята с маршрута, оставшиеся визиты
