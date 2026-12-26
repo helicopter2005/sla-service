@@ -792,7 +792,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       edit(x);
                     }}
                   >
-                    Выдать комплект
+                    {(r.stock || []).some((item) => item.shift_id === x.id)
+                      ? "Выдать комплект"
+                      : "Запустить без комплекта"}
                   </button>
                 )}
                 {(tab !== "shift" || x.status === "planned") && (
@@ -832,16 +834,30 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 {draft.id ? "Редактирование" : "Новая запись"}
               </div>
             )}
-            <h2>{issue ? "Выдача комплекта" : kinds[tab]}</h2>
+            <h2>
+              {issue
+                ? stock.length
+                  ? "Выдача комплекта"
+                  : "Запуск без комплекта"
+                : kinds[tab]}
+            </h2>
             {tab === "engineer" && (
               <p>{data.branches.find((b) => b.id === branch)?.name}</p>
             )}
             {issue ? (
               <>
-                <p>
-                  Выдача запускает смену. Доступное количество учитывает склад и
-                  резервы других смен.
-                </p>
+                {stock.length > 0 ? (
+                  <p>
+                    Выдача запускает смену. Доступное количество учитывает склад и
+                    резервы других смен.
+                  </p>
+                ) : (
+                  <p className="notice">
+                    Комплект смены пуст. Если нужно выдать оборудование, вернитесь
+                    в список смен, нажмите «Изменить» и укажите позиции и количество.
+                    При запуске без комплекта остатки склада сохранятся.
+                  </p>
+                )}
                 {issueShort && (
                   <p role="alert">
                     Складского остатка не хватает для резерва смены. Пополните
@@ -1057,7 +1073,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 className="primary"
                 disabled={busy || (issue && issueShort)}
               >
-                {issue ? "Выдать" : "Сохранить"}
+                {issue ? (stock.length ? "Выдать" : "Запустить смену") : "Сохранить"}
               </button>
             </div>
           </form>
