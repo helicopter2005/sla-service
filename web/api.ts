@@ -1,3 +1,4 @@
+import {authorization} from "./access";
 export type Branch = { id: string; name: string; timezone: string };
 export type Service = { id: string; name: string; minutes: number };
 export type Catalog = { branches: Branch[]; services: Service[] };
@@ -55,7 +56,7 @@ export async function post<T>(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(auth ? { Authorization: "Basic " + auth } : {}),
+        ...(auth ? { Authorization: await authorization(auth) } : {}),
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(9000),

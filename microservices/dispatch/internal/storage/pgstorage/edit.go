@@ -11,7 +11,7 @@ import (
 var editable = map[string]map[string]string{
 	"branch":    {"name": "name", "address": "address", "latitude": "latitude", "longitude": "longitude", "active": "is_active"},
 	"service":   {"name": "name", "minutes": "duration_minutes", "active": "is_active", "description": "description"},
-	"engineer":  {"name": "full_name", "phone": "phone", "active": "is_active"},
+	"engineer":  {"name": "full_name", "phone": "phone", "employee": "employee_id", "active": "is_active"},
 	"skill":     {"name": "name", "description": "description"},
 	"equipment": {"name": "name", "description": "description", "consumable": "is_consumable"},
 	"shift":     {"minutes": "preparation_minutes", "start": "start_at", "end": "end_at"},
@@ -75,6 +75,15 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		}
 		if field != "name" && field != "phone" && field != "description" {
 			structural = true
+		}
+	}
+	if in.Kind == "engineer" && in.Changes["employee"] != nil {
+		var busy bool
+		if err := tx.QueryRowContext(ctx, "select exists(select from courier_shifts where courier_id=$1 and status='active')", in.ID).Scan(&busy); err != nil {
+			return err
+		}
+		if busy {
+			return models.Conflict
 		}
 	}
 	if structural {

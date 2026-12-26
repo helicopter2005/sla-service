@@ -16,7 +16,7 @@ func (r Resources) Catalog(ctx context.Context, admin bool) (json.RawMessage, er
  'resources',case when $1::boolean then json_build_object(
  'skills',(select json_agg(k) from skills k),
  'equipment',(select json_agg(e) from equipment e),
- 'engineers',(select json_agg(json_build_object('id',id,'branch',branch_id,'name',full_name)) from couriers),
+ 'engineers',(select json_agg(json_build_object('id',id,'branch',branch_id,'employee',employee_id,'name',full_name)) from couriers),
  'shifts',(select json_agg(s) from courier_shifts s),
  'stock',(select json_agg(s) from shift_equipment s),
  'engineerSkills',(select json_agg(s) from courier_skills s),

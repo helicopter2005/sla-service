@@ -1,3 +1,4 @@
+import {signOut,sso} from "./access";
 import Admin from "./Admin";
 import Reports from "./Reports";
 import { useEffect, useState } from "react";
@@ -33,7 +34,7 @@ import Links from "./Links";
 type Action = { kind: "delay" | "cancel"; job?: Job; shift: Route };
 const now = () => new Date().toISOString();
 export default function Desk({ branches }: Catalog) {
-  const [auth, sign] = useState(""),
+  const [auth, sign] = useState(sso?"sso":""),
     [password, type] = useState(""),
     [branch, choose] = useState(
       branches.find((b) => b.name === "Центральное отделение")?.id ||
@@ -169,7 +170,7 @@ export default function Desk({ branches }: Catalog) {
           <div className="eyebrow">Диспетчерская · Тюмень</div>
           <h1>План смен</h1>
         </div>
-        <button onClick={() => location.reload()}>
+        <button onClick={signOut}>
           <LogOut /> Выйти
         </button>
       </div>

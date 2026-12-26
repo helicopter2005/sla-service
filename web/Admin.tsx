@@ -1,3 +1,4 @@
+import {signOut,sso} from "./access";
 import { useEffect, useState } from "react";
 import { LogOut, RefreshCw, Plus, Lock } from "lucide-react";
 import {
@@ -12,6 +13,7 @@ import {
 type Row = {
   id: string;
   name: string;
+  employee?:string;
   branch?: string;
   minutes?: number;
   is_consumable?: boolean;
@@ -92,7 +94,7 @@ type Operations = {
 };
 export default function Admin({ operations: op }: { operations?: Operations }) {
   const [pwd, password] = useState(""),
-    [auth, signin] = useState(op?.auth || ""),
+    [auth, signin] = useState(op?.auth || (sso?"sso":"")),
     [data, set] = useState<Data>(),
     [branch, choose] = useState(op?.branch || ""),
     [date, setDate] = useState(op?.date || day(new Date().toISOString()));
@@ -103,6 +105,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [note, say] = useState("");
+  const [people,users]=useState<{ID:string;Username:string}[]>([])
+  useEffect(()=>{if(sso&&!op)post<typeof people>("employees",{},auth).then(users).catch(()=>warn("Недоступен список учётных записей"))},[tab])
   const q = { branch, day: date };
   async function run(fn: () => Promise<void>) {
     wait(true);
@@ -158,6 +162,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       say("Изменения сохранены");
     });
   }
+  if(!op && sso && (!auth||!data))return <div className="card">{error||"Загрузка…"} <button onClick={signOut}>Выйти</button></div>
   if (op && (!auth || !data))
     return (
       <div className="card">
@@ -268,6 +273,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       }
     }
     if (draft?.id) {
+ if(values.employee===draft.employee)delete values.employee;
       const ids = form.getAll("skills").map(String);
       if (
         (tab === "engineer" || tab === "service") &&
@@ -300,7 +306,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
           <h1>{op ? "Смены и назначения" : "Справочники и сотрудники"}</h1>
         </div>
-        <button onClick={() => location.reload()}>
+        {!op&&sso&&<a target="_blank" rel="noreferrer" href={sso.authServerUrl+"/admin/sla/console/#/sla/users"}>Пользователи Keycloak ↗</a>}
+        <button onClick={signOut}>
           <LogOut />
           Выйти
         </button>
@@ -590,7 +597,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     Расходный материал
                   </label>
                 )}
-                {tab === "engineer" && !draft.id && (
+                {tab === "engineer" && sso && <label>Учётная запись инженера<select name="employee" defaultValue={draft.employee||""}><option value="">Не выбрана</option>{people.map(p=><option key={p.ID} value={p.ID}>{p.Username}</option>)}</select></label>}
+{tab === "engineer" && !sso && !draft.id && (
                   <label>
                     UUID сотрудника Auth (необязательно)
                     <input name="employee" />

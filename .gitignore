@@ -9,3 +9,4 @@ inspect_src.py
 gen.py
 report.py
 __pycache__/
+.local-sla/
