@@ -104,69 +104,159 @@ function Road({ route: r, auth }: { route: Route; auth: string }) {
 export default function Board({
   routes,
   auth,
+  openOrder,
 }: {
   routes: Route[];
   auth: string;
+  openOrder: (id: string) => void;
 }) {
   const [id, select] = useState("");
-  const from = Math.min(...routes.map((r) => Date.parse(r.Ready))),
-    to = Math.max(...routes.map((r) => Date.parse(r.End)));
-  const pct = (ms: number) => (100 * ms) / (to - from) + "%";
+  const [visit, focus] = useState("");
+  const hour = 3600000;
+  const from =
+    Math.floor(Math.min(...routes.map((r) => Date.parse(r.Ready))) / hour) *
+    hour;
+  const to =
+    Math.ceil(Math.max(...routes.map((r) => Date.parse(r.End))) / hour) * hour;
+  const hours = Math.max(1, (to - from) / hour);
+  const pct = (ms: number) => (100 * ms) / (hours * hour) + "%";
   const selected = routes.find((r) => r.ID === id);
+  const job = selected?.Jobs.find((j) => j.ID === visit);
+  const shortest = Math.min(
+    hour,
+    ...routes
+      .flatMap((r) =>
+        r.Jobs.map((j) => Date.parse(j.End) - Date.parse(j.Start)),
+      )
+      .filter((n) => n > 0),
+  );
+  const width = hours * Math.max(84, (64 * hour) / shortest);
   return (
     <details className="board">
       <summary>График визитов и карта смены</summary>
       <p>
-        {clock(new Date(from).toISOString())} —{" "}
-        {clock(new Date(to).toISOString())} · Красным отмечен риск опоздания,
-        зелёным — завершённые визиты.
+        Выберите инженера, чтобы увидеть маршрут. Нажмите на время визита, чтобы
+        посмотреть адрес и открыть заявку.
       </p>
-      {routes.map((r) => (
+      <div className="keyline">
+        <span>По плану</span>
+        <span className="risk">Риск опоздания</span>
+        <span className="done">Завершено</span>
+      </div>
+      <div
+        className="chartScroll"
+        tabIndex={0}
+        aria-label="График по времени Тюмени"
+      >
         <div
-          key={r.ID}
-          style={{
-            display: "grid",
-            gridTemplateColumns: "28% 1fr",
-            marginBottom: 6,
-          }}
+          className="timeline"
+          style={{ minWidth: "calc(var(--name) + " + width + "px)" }}
         >
-          <button onClick={() => select(r.ID)}>{r.Name}</button>
-          <div style={{ position: "relative", background: "#edf2f7" }}>
-            {r.Jobs.map((j) => (
+          <b>Инженер</b>
+          <div className="hourAxis">
+            {Array.from({ length: hours }, (_, i) => (
+              <span key={i}>
+                {clock(new Date(from + i * hour).toISOString())}
+              </span>
+            ))}
+          </div>
+          {routes.map((r) => (
+            <div className="chartRow" key={r.ID}>
               <button
-                key={j.ID}
-                title={clock(j.Start) + " " + j.Address}
-                onClick={() => select(r.ID)}
-                style={{
-                  position: "absolute",
-                  left: pct(Date.parse(j.Start) - from),
-                  width: pct(Date.parse(j.End) - Date.parse(j.Start)),
-                  height: "100%",
-                  overflow: "hidden",
-                  padding: 0,
-                  background:
+                className="mapPick"
+                aria-pressed={id === r.ID}
+                onClick={() => {
+                  select(r.ID);
+                  focus("");
+                }}
+              >
+                {r.Name}
+                <small>Маршрут ↘</small>
+              </button>
+              <div
+                className="track"
+                style={{ backgroundSize: 100 / hours + "% 100%" }}
+              >
+                <div
+                  className="workday"
+                  style={{
+                    left: pct(Date.parse(r.Ready) - from),
+                    width: pct(Date.parse(r.End) - Date.parse(r.Ready)),
+                  }}
+                />
+                {r.Jobs.map((j) => {
+                  const state =
                     j.Status === "completed"
-                      ? "#047857"
+                      ? "done"
                       : !j.Arrived &&
                           Math.max(
                             Date.now(),
                             Date.parse(j.Forecast || j.Start),
                           ) > Date.parse(j.Start)
-                        ? "#be123c"
-                        : "#0369a1",
-                }}
-              >
-                {clock(j.Start)}
-              </button>
-            ))}
-          </div>
+                        ? "risk"
+                        : "";
+                  const title =
+                    clock(j.Start) +
+                    " – " +
+                    clock(j.End) +
+                    " · " +
+                    j.Service +
+                    " · " +
+                    j.Address;
+                  return (
+                    <button
+                      key={j.ID}
+                      title={title}
+                      aria-label={title}
+                      aria-pressed={visit === j.ID}
+                      className={"visit " + state}
+                      onClick={() => {
+                        select(r.ID);
+                        focus(j.ID);
+                      }}
+                      style={{
+                        left: pct(Date.parse(j.Start) - from),
+                        width:
+                          "calc(" +
+                          pct(Date.parse(j.End) - Date.parse(j.Start)) +
+                          " - 3px)",
+                      }}
+                    >
+                      {clock(j.Start)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
       {selected && (
-        <>
-          <h3>{selected.Name}</h3>
+        <div className="routePreview">
+          <div className="bar">
+            <strong>Маршрут · {selected.Name}</strong>
+            <button
+              onClick={() => {
+                select("");
+                focus("");
+              }}
+            >
+              Скрыть карту
+            </button>
+          </div>
+          {job && (
+            <div className="bar">
+              <div>
+                {clock(job.Start)} – {clock(job.End)} · {job.Service}
+                <small>{job.Address}</small>
+              </div>
+              <button className="primary" onClick={() => openOrder(job.ID)}>
+                Открыть заявку
+              </button>
+            </div>
+          )}
           <Road auth={auth} key={id} route={selected} />
-        </>
+        </div>
       )}
     </details>
   );

@@ -342,11 +342,17 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     });
   }
   return (
-    <div className="desk">
+    <div className={op ? "desk operations" : "desk"}>
       <div className="bar">
         <div>
           <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
-          <h1>{op ? "Смены и назначения" : "Справочники и сотрудники"}</h1>
+          <h1>
+            {op
+              ? tab === "shift"
+                ? "Смены"
+                : "Назначения"
+              : "Справочники и сотрудники"}
+          </h1>
         </div>
         {!op && sso && (
           <a
@@ -362,13 +368,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           Выйти
         </button>
       </div>
-      {op ? (
-        <Warehouse
-          key={branch + note + String(busy)}
-          auth={auth}
-          branch={branch}
-        />
-      ) : (
+      {!op && (
         <Settings
           auth={auth}
           policy={data.policy}
@@ -376,31 +376,6 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         />
       )}
       <fieldset disabled={busy}>
-        <div className="toolbar">
-          <select
-            value={branch}
-            aria-label="Отделение"
-            onChange={(e) => choose(e.target.value)}
-          >
-            {data.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          {op && (
-            <input
-              type="date"
-              aria-label="Дата смены"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          )}
-          <button onClick={() => run(() => load())}>
-            <RefreshCw />
-            Обновить
-          </button>
-        </div>
         <div className="tabs">
           {op && (
             <button onClick={() => op.back(branch, date)}>План смен</button>
@@ -426,6 +401,38 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
             </button>
           ))}
         </div>
+        <div className="toolbar filters">
+          <select
+            value={branch}
+            aria-label="Отделение"
+            onChange={(e) => choose(e.target.value)}
+          >
+            {data.branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          {op && (
+            <input
+              type="date"
+              aria-label="Дата смены"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          )}
+          <button onClick={() => run(() => load())}>
+            <RefreshCw />
+            Обновить
+          </button>
+        </div>
+        {op && tab === "shift" && (
+          <Warehouse
+            key={branch + note + String(busy)}
+            auth={auth}
+            branch={branch}
+          />
+        )}
         {error && !draft && <p role="alert">{error}</p>}
         {note && (
           <p role="status" className="notice">
@@ -435,8 +442,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         {tab === "plan" ? (
           <>
             <p>
-              Выберите смену для будущего визита. Закреплённые назначения
-              сохраняются при оптимизации.
+              Выберите инженера и нажмите «Назначить». Оптимизация сохранит
+              закреплённый визит.
             </p>
             {!routes.length && <p>На эту дату нет смен.</p>}
             {routes.map((s) => (
@@ -451,7 +458,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 {s.Jobs.map((j) => (
                   <form
                     key={j.ID}
-                    className="job"
+                    className="job assignment"
                     onSubmit={(e) => {
                       e.preventDefault();
                       change("assign", {
@@ -470,7 +477,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       </small>
                     </strong>
                     <span>
-                      {labels[j.Status]}
+                      <span className="badge">{labels[j.Status]}</span>
                       {j.Manual && (
                         <small>
                           <Lock /> Закреплено
@@ -478,37 +485,43 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       )}
                     </span>
                     {j.Status === "confirmed" &&
-                      Date.parse(j.Start) > Date.now() && (
-                        <>
-                          <select
-                            name="shift"
-                            aria-label="Назначить смену"
-                            defaultValue={s.ID}
+                    Date.parse(j.Start) > Date.now() ? (
+                      <div className="assignControls">
+                        <select
+                          name="shift"
+                          aria-label="Назначить смену"
+                          defaultValue={s.ID}
+                        >
+                          {routes.map((x) => (
+                            <option key={x.ID} value={x.ID}>
+                              {x.Name} · {clock(x.Ready)} – {clock(x.End)}
+                            </option>
+                          ))}
+                        </select>
+                        <button className="primary">Назначить</button>
+                        {j.Manual && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              change("release", {
+                                ...q,
+                                order: j.ID,
+                                from: s.ID,
+                                version: s.Version,
+                              })
+                            }
                           >
-                            {routes.map((x) => (
-                              <option key={x.ID} value={x.ID}>
-                                {x.Name} · {clock(x.Ready)} – {clock(x.End)}
-                              </option>
-                            ))}
-                          </select>
-                          <button className="primary">Назначить</button>
-                          {j.Manual && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                change("release", {
-                                  ...q,
-                                  order: j.ID,
-                                  from: s.ID,
-                                  version: s.Version,
-                                })
-                              }
-                            >
-                              Снять закрепление
-                            </button>
-                          )}
-                        </>
-                      )}
+                            Снять закрепление
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <small className="lockedReason">
+                        {j.Status === "confirmed"
+                          ? "Время начала уже прошло"
+                          : "Переназначение недоступно для этого статуса"}
+                      </small>
+                    )}
                   </form>
                 ))}
               </section>

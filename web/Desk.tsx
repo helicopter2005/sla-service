@@ -12,7 +12,6 @@ import {
   Route as Path,
   CalendarDays,
   Users,
-  ChevronDown,
   TriangleAlert,
 } from "lucide-react";
 import {
@@ -173,7 +172,7 @@ export default function Desk({ branches, policy }: Catalog) {
         Date.parse(j.Start) < Date.now()),
   );
   return (
-    <div className="desk">
+    <div className="desk operations">
       <div className="bar">
         <div>
           <div className="eyebrow">Диспетчерская · Тюмень</div>
@@ -191,7 +190,7 @@ export default function Desk({ branches, policy }: Catalog) {
           <button onClick={() => openSection("shift")}>Смены</button>
           <button onClick={() => openSection("plan")}>Назначения</button>
         </div>
-        <div className="toolbar">
+        <div className="toolbar filters">
           <select
             aria-label="Отделение"
             value={branch}
@@ -255,14 +254,14 @@ export default function Desk({ branches, policy }: Catalog) {
           ))}
         </div>
         <div className="bar">
-          <h2>Маршруты инженеров</h2>
+          <h2>Обзор смен</h2>
           <small>
             {busy
               ? "Обновление…"
               : updated && "Обновлено в " + updated + " · UTC+5"}
           </small>
         </div>
-        <label>
+        <label className="autoRefresh">
           <input
             type="checkbox"
             checked={auto}
@@ -270,7 +269,9 @@ export default function Desk({ branches, policy }: Catalog) {
           />{" "}
           Обновлять каждые 30 секунд
         </label>
-        {routes.length > 0 && <Board auth={auth} routes={routes} />}
+        {routes.length > 0 && (
+          <Board openOrder={card} auth={auth} routes={routes} />
+        )}
         <Reports
           target={policy.target}
           branches={branches}
@@ -279,7 +280,9 @@ export default function Desk({ branches, policy }: Catalog) {
           date={date}
           auth={auth}
         />
+        <h2>Маршруты инженеров</h2>
         <input
+          type="search"
           className="search"
           placeholder="Поиск по инженеру, адресу или номеру заявки"
           aria-label="Поиск"
@@ -287,7 +290,12 @@ export default function Desk({ branches, policy }: Catalog) {
           onChange={(e) => find(e.target.value)}
         />
         {!busy && !routes.length && (
-          <p>На эту дату нет смен. Выберите другой день или отделение.</p>
+          <div className="bar">
+            <p>На эту дату нет смен.</p>
+            <button onClick={() => openSection("shift")}>
+              Перейти к созданию смены
+            </button>
+          </div>
         )}
         {filter &&
           !routes.some((s) =>
@@ -346,34 +354,43 @@ export default function Desk({ branches, policy }: Catalog) {
                       >
                         {labels[j.Status] || j.Status}
                       </span>
+                      {delayed.includes(j) && (
+                        <small className="riskText">Риск опоздания</small>
+                      )}
                       {j.Arrived && <small>Прибыл в {clock(j.Arrived)}</small>}
                       {j.Forecast && (
                         <small>Прогноз до {clock(j.Forecast)}</small>
                       )}
                     </div>
-                    {j.Status === "confirmed" &&
-                      Date.parse(j.Start) > Date.now() && (
+                    <div className="jobActions">
+                      <button className="primary" onClick={() => card(j.ID)}>
+                        Карточка
+                      </button>
+                      {j.Status === "confirmed" &&
+                        Date.parse(j.Start) > Date.now() && (
+                          <button
+                            onClick={() =>
+                              prompt({ kind: "cancel", shift: s, job: j })
+                            }
+                          >
+                            Отменить
+                          </button>
+                        )}
+                      {j.Status === "in_progress" && (
                         <button
                           onClick={() =>
-                            prompt({ kind: "cancel", shift: s, job: j })
+                            prompt({ kind: "delay", shift: s, job: j })
                           }
                         >
-                          Отменить
+                          Задержка
                         </button>
                       )}
-                    {j.Status === "in_progress" && (
-                      <button
-                        onClick={() =>
-                          prompt({ kind: "delay", shift: s, job: j })
-                        }
-                      >
-                        Задержка
-                      </button>
-                    )}
-                    <button onClick={() => card(j.ID)}>Карточка</button>
+                    </div>
                     <details>
                       <summary>
-                        Номер заявки <ChevronDown />
+                        {["confirmed", "en_route"].includes(j.Status)
+                          ? "Ссылка для клиента и номер заявки"
+                          : "Полный номер заявки"}
                       </summary>
                       {j.ID}
                       {["confirmed", "en_route"].includes(j.Status) && (
@@ -383,7 +400,7 @@ export default function Desk({ branches, policy }: Catalog) {
                   </div>
                 ))}
                 {last && (
-                  <small>
+                  <small className="returnLine">
                     Возврат в отделение ·{" "}
                     {back == null
                       ? "маршрут недоступен"
