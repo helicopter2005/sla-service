@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -24,8 +25,20 @@ func Employee(ctx context.Context) Identity { id, _ := ctx.Value(employeeKey{}).
 
 var client = &http.Client{Timeout: 4 * time.Second}
 
+var requests, failures, micros atomic.Uint64
+
+type observed struct {
+	http.ResponseWriter
+	status int
+}
+
+func (o *observed) WriteHeader(code int) { o.status = code; o.ResponseWriter.WriteHeader(code) }
 func Mux(db *sql.DB) *http.ServeMux {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+		fmt.Fprintf(w, "sla_requests_total %d\nsla_errors_total %d\nsla_request_seconds_total %.6f\n", requests.Load(), failures.Load(), float64(micros.Load())/1e6)
+	})
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {
 		if db.PingContext(r.Context()) != nil {
 			w.WriteHeader(503)
@@ -72,7 +85,18 @@ func Serve(mux *http.ServeMux) {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		r.Body = http.MaxBytesReader(w, r.Body, 65536)
-		mux.ServeHTTP(w, r.WithContext(ctx))
+		o := &observed{w, 200}
+		start := time.Now()
+		mux.ServeHTTP(o, r.WithContext(ctx))
+		if strings.HasPrefix(r.URL.Path, "/v1/") {
+			elapsed := time.Since(start).Microseconds()
+			requests.Add(1)
+			micros.Add(uint64(elapsed))
+			if o.status >= 500 {
+				failures.Add(1)
+			}
+			log.Printf("request_id=%s method=%s status=%d duration_us=%d", w.Header().Get("X-Request-ID"), r.Method, o.status, elapsed)
+		}
 	})}
 	log.Fatal(srv.ListenAndServe())
 }

@@ -1,4 +1,4 @@
-stages: [build, test]
+stages: [build, test, deploy]
 build:
   stage: build
   image: golang:1.27.1
@@ -28,5 +28,17 @@ profiles:
     - python3 tests/status.py
     - python3 tests/assignment.py
     - python3 tests/tracking.py
+    - python3 tests/operations.py
   after_script:
     - docker compose -p sla_ci_$CI_JOB_ID down -v
+
+deploy_city:
+  stage: deploy
+  tags: [sla-windows-staging]
+  environment: staging
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+      when: manual
+      allow_failure: true
+  script:
+    - ./city.ps1

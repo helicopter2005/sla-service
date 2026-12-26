@@ -11,7 +11,11 @@ if ((Get-FileHash graphs/tyumen/addresses.json).Hash -ne $meta.index -or
     (Get-FileHash graphs/tyumen/roads.json).Hash -ne $meta.map) {throw 'Graph metadata mismatch'}
 python tools/realm.py
 if ($LASTEXITCODE) {throw "Realm setup failed"}
-docker compose -f compose.yaml -f compose.sso.yaml --profile roads up -d --wait --build
+$files=@('-f','compose.yaml','-f','compose.sso.yaml')
+if ($env:SLA_WEB_ORIGIN) {
+    $files+=@('-f','compose.tls.yaml')
+}
+docker compose @files --profile roads up -d --wait --build
 if ($LASTEXITCODE) {throw 'Compose failed'}
 $result = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8102/v1/suggest" -ContentType 'application/json' -Body '{"query":"12"}'
 if ($result.source -ne 'osm') {throw 'City address index unavailable'}

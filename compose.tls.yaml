@@ -1,0 +1,15 @@
+services:
+  edge:
+    image: nginx:alpine
+    ports: ["127.0.0.1:443:443"]
+    depends_on: [web,keycloak]
+    volumes:
+      - ./ops/tls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.local-sla/tls:/etc/tls:ro
+  keycloak:
+    environment:
+      KC_HOSTNAME: ${SLA_WEB_ORIGIN:?Set SLA_WEB_ORIGIN}
+      KC_PROXY_HEADERS: xforwarded
+  auth:
+    environment:
+      KC_ISSUER: ${SLA_WEB_ORIGIN:?Set SLA_WEB_ORIGIN}/realms/sla

@@ -1,12 +1,19 @@
 package httpapi
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"github.com/redis/go-redis/v9"
 	"net/http"
+	"os"
 	"sla/microservices/geo/internal/models"
 	"sla/microservices/geo/internal/services/geo"
+	"time"
 )
+
+var cache = redis.NewClient(&redis.Options{Addr: "redis:6379", DialTimeout: 100 * time.Millisecond, ReadTimeout: 100 * time.Millisecond, WriteTimeout: 100 * time.Millisecond, MaxRetries: -1})
+var graph, _ = os.ReadFile("/graph/metadata.json")
 
 func route(w http.ResponseWriter, r *http.Request, path string, mock bool, fail func(int)) {
 	var body struct{ Points []models.Point }
@@ -51,10 +58,24 @@ func route(w http.ResponseWriter, r *http.Request, path string, mock bool, fail 
 		}
 		return
 	}
+	key := ""
+	if path == "route" && len(graph) > 0 {
+		key = fmt.Sprintf("route:v1:%x:%x", sha256.Sum256(graph), sha256.Sum256([]byte(fmt.Sprint(coords))))
+		if b, err := cache.Get(r.Context(), key).Bytes(); err == nil && json.Valid(b) {
+			w.Header().Set("X-Cache", "HIT")
+			w.Write(b)
+			return
+		}
+	}
 	out, ok := geo.Calculate(r.Context(), path, coords, idx)
 	if !ok {
 		fail(503)
 		return
+	}
+	if key != "" {
+		if b, e := json.Marshal(out); e == nil {
+			cache.Set(r.Context(), key, b, 5*time.Minute)
+		}
 	}
 	json.NewEncoder(w).Encode(out)
 }
