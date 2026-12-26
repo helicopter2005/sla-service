@@ -135,7 +135,7 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 	}
 	if in.Kind == "shift" {
 		var overlap bool
-		e = tx.QueryRowContext(ctx, "select exists(select from courier_shifts a join courier_shifts b on a.courier_id=b.courier_id and a.id<>b.id and a.start_at<b.end_at and a.end_at>b.start_at where a.id=$1)", in.ID).Scan(&overlap)
+		e = tx.QueryRowContext(ctx, "select exists(select from courier_shifts a join courier_shifts b on a.courier_id=b.courier_id and a.id<>b.id and b.status in ('planned','active') and a.start_at<b.end_at and a.end_at>b.start_at where a.id=$1)", in.ID).Scan(&overlap)
 		if e != nil {
 			return e
 		}

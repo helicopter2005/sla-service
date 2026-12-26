@@ -377,6 +377,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       const conflict = lists.shift.find(
         (x) =>
           x.id !== draft?.id &&
+          (x.status === "planned" || x.status === "active") &&
           x.courier_id === (draft?.courier_id || values.engineer) &&
           Date.parse(x.start_at!) < b &&
           Date.parse(x.end_at!) > a,

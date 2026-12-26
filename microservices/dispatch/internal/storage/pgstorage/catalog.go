@@ -69,7 +69,7 @@ func (r Resources) create(ctx context.Context, c models.Catalog) (string, error)
 			return "", models.Invalid
 		}
 		var overlaps bool
-		if e = tx.QueryRowContext(ctx, "select exists(select from courier_shifts where courier_id=$1 and start_at<$3 and end_at>$2)", c.Engineer, c.Start, c.End).Scan(&overlaps); e != nil {
+		if e = tx.QueryRowContext(ctx, "select exists(select from courier_shifts where courier_id=$1 and status in ('planned','active') and start_at<$3 and end_at>$2)", c.Engineer, c.Start, c.End).Scan(&overlaps); e != nil {
 			return "", e
 		}
 		if overlaps {

@@ -86,3 +86,16 @@ assert api("manage",dict(order=receipt["order"],code=receipt["code"]),"")["Statu
 tools=api("warehouse",dict(branch=central))["items"]
 assert next(x["quantity"] for x in tools if x["id"]==tool)==2
 print("Depot exchange, rollback, reserved kit, expired closure and partial return OK")
+
+# A completed shift stays in history but frees its scheduled interval.
+from check import sql
+engineer=sql("dispatch_db",f"select courier_id from courier_shifts where id='{active}'")
+start=now-timedelta(minutes=40)
+span=dict(kind="shift",branch=central,engineer=engineer,start=start.isoformat(),end=(start+timedelta(hours=6)).isoformat())
+replacement=api("create",span)["id"]
+api("create",span,status=409)
+api("edit",dict(kind="shift",id=replacement,changes=dict(minutes=5)))
+api("issue",dict(shift=replacement,quantities={}))
+api("create",span,status=409)
+api("warehouse",dict(branch=central,shift=replacement,action="close"))
+print("Closed shift frees the interval on create and edit; planned and active overlaps rejected")
