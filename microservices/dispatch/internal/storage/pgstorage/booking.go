@@ -20,7 +20,7 @@ func (r Resources) Shifts(ctx context.Context, q models.Query) ([]models.Shift, 
 }
 func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models.Shift, error) {
 	rows, e := db.QueryContext(ctx, `
- select s.id,b.timezone,coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',
+ select s.finish_on_site,s.id,b.timezone,coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',
  s.end_at,v.duration_minutes,coalesce(p.version,0),b.latitude,b.longitude,
  coalesce((select json_agg(json_build_object('Start',i.planned_start_at,'End',coalesce(i.forecast_end,i.planned_end_at),
  'Latitude',a.latitude,'Longitude',a.longitude) order by i.sequence)
@@ -36,7 +36,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
  and not exists(select from service_equipment req join equipment eq on eq.id=req.equipment_id
  left join shift_equipment st on st.equipment_id=req.equipment_id and st.shift_id=s.id
  where req.service_id=v.id and coalesce(case when s.status='active' then st.issued_quantity-st.used_quantity-st.returned_quantity
- else st.planned_quantity end,0)<case when eq.is_consumable then req.quantity::bigint+coalesce(st.reserved_quantity,0)
+ else kit_limit(b.id,req.equipment_id,s.id,coalesce(st.planned_quantity,0)) end,0)<case when eq.is_consumable then req.quantity::bigint+coalesce(st.reserved_quantity,0)
  else greatest(req.quantity,st.reserved_quantity) end)
  order by s.id`, q.Branch, q.Service, q.Days, id)
 	if e != nil {
@@ -47,7 +47,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
 	for rows.Next() {
 		var s models.Shift
 		var data []byte
-		if e = rows.Scan(&s.ID, &s.Zone, &s.Ready, &s.End, &s.Minutes, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &data); e != nil {
+		if e = rows.Scan(&s.FinishOnSite, &s.ID, &s.Zone, &s.Ready, &s.End, &s.Minutes, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &data); e != nil {
 			return nil, e
 		}
 		if e = json.Unmarshal(data, &s.Visits); e != nil {
@@ -91,6 +91,9 @@ func (r Resources) Commit(ctx context.Context, b models.Booking, hash string, c 
 	}
 	s := c.Shift
 	if _, e = tx.ExecContext(ctx, "select id from courier_shifts where id=$1 for update", s.ID); e != nil {
+		return nil, e
+	}
+	if e = lockStock(ctx, tx, b.Branch); e != nil {
 		return nil, e
 	}
 	fresh, e := shifts(ctx, tx, b.Query, s.ID)

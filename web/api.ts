@@ -26,6 +26,7 @@ export type Job = Point & {
   Status: string;
 };
 export type Route = {
+  FinishOnSite: boolean;
   Depot: Point;
   ID: string;
   Name: string;

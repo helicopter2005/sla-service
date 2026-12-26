@@ -6,7 +6,7 @@ from uuid import uuid4
 import json, os, sys, time, math
 
 assert os.getenv('COMPOSE_PROJECT_NAME','').split('_')[0]=='slaload' and prefix=='87'
-addresses=['улица Республики, 12','улица Ленина, 10','улица Мельникайте, 100','Широтная улица, 100'] if os.getenv('GRAPH')=='tyumen' else ['Фикстура']
+addresses=['улица Республики, 12','улица Ленина, 10','улица Республики, 24','улица Республики, 36'] if os.getenv('GRAPH')=='tyumen' else ['Фикстура']
 def db(q):
     return sql('dispatch_db',q)
 
@@ -15,9 +15,10 @@ def create(kind,**values):
 
 def populate():
     assert db("select count(*) from courier_shifts")=='0','Use a fresh project'
-    branch=create('branch',name='Load',address='Test',latitude=57.1522,longitude=65.5272)
+    branch='2983190f-fb58-574b-b64d-e9a76336e099' if os.getenv('GRAPH')=='tyumen' else create('branch',name='Load',address='Test',latitude=57.1522,longitude=65.5272)
     skill=create('skill',name='Load')
     item=create('equipment',name='Load',consumable=True)
+    call(1,'v1/warehouse','dispatcher',data=dict(branch=branch,action='adjust',equipment=item,delta=240))
     service=create('service',name='Load',minutes=30,skills=[skill],equipment={item:1})
     day=(datetime.now(timezone(timedelta(hours=5)))+timedelta(days=1)).replace(hour=9,minute=0,second=0,microsecond=0)
     for n in range(30):

@@ -20,23 +20,25 @@ function Road({ route: r, auth }: { route: Route; auth: string }) {
       zoom: 11,
     });
     const bounds = new LngLatBounds();
-    const points = [r.Depot, ...r.Jobs, r.Depot].map(
-      ({ Latitude, Longitude }, i) => {
-        if (i <= r.Jobs.length) {
-          const xy: [number, number] = [Longitude, Latitude];
-          bounds.extend(xy);
-          new Marker({ color: i ? "#0369a1" : "#123529" })
-            .setLngLat(xy)
-            .setPopup(
-              new Popup().setText(
-                i ? i + ". " + r.Jobs[i - 1].Address : "Отделение",
-              ),
-            )
-            .addTo(m);
-        }
-        return { latitude: Latitude, longitude: Longitude };
-      },
-    );
+    const points = [
+      r.Depot,
+      ...r.Jobs,
+      ...(r.FinishOnSite ? [] : [r.Depot]),
+    ].map(({ Latitude, Longitude }, i) => {
+      if (i <= r.Jobs.length) {
+        const xy: [number, number] = [Longitude, Latitude];
+        bounds.extend(xy);
+        new Marker({ color: i ? "#0369a1" : "#123529" })
+          .setLngLat(xy)
+          .setPopup(
+            new Popup().setText(
+              i ? i + ". " + r.Jobs[i - 1].Address : "Отделение",
+            ),
+          )
+          .addTo(m);
+      }
+      return { latitude: Latitude, longitude: Longitude };
+    });
     m.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
     m.once("load", async () => {
       if (!r.Jobs.length) return;

@@ -102,6 +102,9 @@ func valid(s models.Shift, m roads, visits []models.Visit, now time.Time) bool {
 		}
 		t, p = v.End, v.Point
 	}
+	if s.FinishOnSite {
+		return !t.After(s.End)
+	}
 	n := m.seconds(p, s.Depot)
 	return n >= 0 && !after(t, n).After(s.End)
 }
@@ -122,6 +125,9 @@ func options(s models.Shift, m roads, target models.Point, now, limit time.Time,
 			ready = now
 		}
 		a, b, old := m.seconds(prev, target), m.seconds(target, next), m.seconds(prev, next)
+		if s.FinishOnSite && i == len(s.Visits) {
+			b, old = 0, 0
+		}
 		if a < 0 || b < 0 || old < 0 {
 			continue
 		}
@@ -176,7 +182,7 @@ func (s Service) Search(ctx context.Context, q *models.Query) ([]models.Choice, 
 	if q.Days < 1 || q.Days > models.Rules(ctx).Horizon {
 		return nil, models.Invalid
 	}
-	target, e := resolve(ctx, q.Address)
+	target, e := Resolve(ctx, q.Address)
 	if e != nil {
 		return nil, e
 	}

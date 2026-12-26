@@ -8,7 +8,7 @@ import (
 	"sla/microservices/dispatch/internal/models"
 )
 
-func resolve(ctx context.Context, address string) (models.Point, error) {
+func Resolve(ctx context.Context, address string) (models.Point, error) {
 	var point models.Point
 	body, _ := json.Marshal(map[string]string{"address": address})
 	req, _ := http.NewRequestWithContext(ctx, "POST", "http://geo:8080/v1/geocode", bytes.NewReader(body))

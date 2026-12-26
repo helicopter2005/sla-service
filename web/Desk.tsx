@@ -50,7 +50,7 @@ export default function Desk({ branches, policy }: Catalog) {
     [until, delay] = useState(""),
     [filter, find] = useState(""),
     [updated, stamp] = useState("");
-  const [section, openSection] = useState<"shift" | "plan">();
+  const [section, openSection] = useState<"shift" | "plan" | "warehouse">();
   const [selected, card] = useState("");
   const [auto, watch] = useState(false);
   const q = { branch, day: date };
@@ -189,6 +189,7 @@ export default function Desk({ branches, policy }: Catalog) {
           </button>
           <button onClick={() => openSection("shift")}>Смены</button>
           <button onClick={() => openSection("plan")}>Назначения</button>
+          <button onClick={() => openSection("warehouse")}>Склад</button>
         </div>
         <div className="toolbar filters">
           <select
@@ -399,7 +400,12 @@ export default function Desk({ branches, policy }: Catalog) {
                     </details>
                   </div>
                 ))}
-                {last && (
+                {last && s.FinishOnSite && (
+                  <small className="returnLine">
+                    Завершение на последнем адресе · без возврата в отделение
+                  </small>
+                )}
+                {last && !s.FinishOnSite && (
                   <small className="returnLine">
                     Возврат в отделение ·{" "}
                     {back == null

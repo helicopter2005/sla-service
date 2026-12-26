@@ -4,7 +4,7 @@ import json,os
 from uuid import uuid4
 
 assert os.getenv('COMPOSE_PROJECT_NAME','').split('_')[0]=='slaload' and prefix=='87'
-branch,service=sql('dispatch_db',"select b.id,s.id from branches b,services s where b.name='Load' and s.name='Load'").split('|')
+branch,service=sql('dispatch_db',"select b.id,s.id from branches b,services s where b.id=(select branch_id from couriers where full_name='Engineer 01' limit 1) and s.name='Load'").split('|')
 def report(day,role='dispatcher',expected=200,end=None):
     raw=call(1,'v1/reports',role,expected,{'branch':branch,'from':day,'to':end or day})
     if expected==200:
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         page.goto('http://127.0.0.1:8700/dispatcher')
         page.get_by_label('Пароль').fill(password)
         page.get_by_role('button',name='Войти',exact=True).click()
-        page.get_by_label('Отделение').select_option(label='Load')
+        page.get_by_label('Отделение').select_option(branch)
         page.get_by_label('Дата смены').fill(day)
         page.locator('.report summary').click()
         page.get_by_role('button',name='Сформировать').click()

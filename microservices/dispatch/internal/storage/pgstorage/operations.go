@@ -76,6 +76,10 @@ func (r Resources) SaveCard(ctx context.Context, x models.Operation) error {
 	}
 	return tx.Commit()
 }
+func lockStock(ctx context.Context, tx *sql.Tx, branch string) error {
+	_, e := tx.ExecContext(ctx, "select pg_advisory_xact_lock(hashtextextended($1,19))", branch)
+	return e
+}
 func moveStock(ctx context.Context, tx *sql.Tx, branch, item, shift string, n int, reason string) error {
 	if n == 0 {
 		return nil
@@ -85,7 +89,7 @@ func moveStock(ctx context.Context, tx *sql.Tx, branch, item, shift string, n in
 			return models.Invalid
 		}
 	}
-	res, e := tx.ExecContext(ctx, "update inventory set quantity=quantity+$3 where branch_id=$1 and equipment_id=$2 and quantity+$3>=0", branch, item, n)
+	res, e := tx.ExecContext(ctx, "update inventory set quantity=quantity+$3 where branch_id=$1 and equipment_id=$2 and quantity+$3>=case when $3<0 then reserved_stock($1,$2,nullif($4,'')::uuid) else 0 end", branch, item, n, shift)
 	if e != nil {
 		return e
 	}
@@ -108,6 +112,9 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 		}
 		switch x.Action {
 		case "adjust":
+			if e = lockStock(ctx, tx, x.Branch); e != nil {
+				return nil, e
+			}
 			reason := "Приход"
 			if x.Delta < 0 {
 				reason = "Списание"
@@ -115,9 +122,14 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 			if e = moveStock(ctx, tx, x.Branch, x.Equipment, "", x.Delta, reason); e != nil {
 				return nil, e
 			}
-		case "close":
+		case "close", "return":
 			var id string
-			if e = tx.QueryRowContext(ctx, "select id from courier_shifts where id=$1 and branch_id=$2 and status='active' for update", x.Shift, x.Branch).Scan(&id); e != nil {
+			var field bool
+			status := "active"
+			if x.Action == "return" {
+				status = "closed"
+			}
+			if e = tx.QueryRowContext(ctx, "select id,finish_on_site from courier_shifts where id=$1 and branch_id=$2 and status=$3 for update", x.Shift, x.Branch, status).Scan(&id, &field); e != nil {
 				return nil, models.Conflict
 			}
 			var pending bool
@@ -127,7 +139,20 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 			if pending {
 				return nil, models.Conflict
 			}
-			rows, e := tx.QueryContext(ctx, "update shift_equipment set returned_quantity=issued_quantity-used_quantity,reserved_quantity=0 where shift_id=$1 returning equipment_id,returned_quantity", id)
+			if e = lockStock(ctx, tx, x.Branch); e != nil {
+				return nil, e
+			}
+			if x.Action == "close" {
+				if _, e = tx.ExecContext(ctx, "update courier_shifts set status='closed',actual_end_at=now() where id=$1", id); e != nil {
+					return nil, e
+				}
+				if field {
+					break
+				}
+			} else if !field {
+				return nil, models.Conflict
+			}
+			rows, e := tx.QueryContext(ctx, "update shift_equipment set returned_quantity=issued_quantity-used_quantity,reserved_quantity=0 where shift_id=$1 and issued_quantity>used_quantity+returned_quantity returning equipment_id,returned_quantity", id)
 			if e != nil {
 				return nil, e
 			}
@@ -155,8 +180,8 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 					}
 				}
 			}
-			if _, e = tx.ExecContext(ctx, "update courier_shifts set status='closed',actual_end_at=now() where id=$1", id); e != nil {
-				return nil, e
+			if x.Action == "return" && len(returns) == 0 {
+				return nil, models.Conflict
 			}
 		default:
 			return nil, models.Invalid
@@ -166,6 +191,6 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 		}
 	}
 	var data []byte
-	e := r.DB.QueryRowContext(ctx, `select json_build_object('items',coalesce((select json_agg(json_build_object('id',e.id,'name',e.name,'quantity',i.quantity) order by e.name) from equipment e left join inventory i on i.branch_id=$1 and i.equipment_id=e.id),'[]'),'history',coalesce((select json_agg(t) from (select e.name,m.delta,m.reason,m.at from movements m join equipment e on e.id=m.equipment_id where branch_id=$1 order by m.id desc limit 100)t),'[]'))`, x.Branch).Scan(&data)
+	e := r.DB.QueryRowContext(ctx, `select json_build_object('items',coalesce((select json_agg(json_build_object('id',e.id,'name',e.name,'quantity',coalesce(i.quantity,0),'reserved',reserved_stock($1,e.id),'held',coalesce((select sum(k.issued_quantity-k.used_quantity-k.returned_quantity) from shift_equipment k join courier_shifts sh on sh.id=k.shift_id where sh.branch_id=$1 and sh.status in ('active','closed') and k.equipment_id=e.id),0)) order by e.name) from equipment e left join inventory i on i.branch_id=$1 and i.equipment_id=e.id),'[]'),'history',coalesce((select json_agg(t) from (select e.name,m.delta,m.reason,m.at from movements m join equipment e on e.id=m.equipment_id where branch_id=$1 order by m.id desc limit 100)t),'[]'))`, x.Branch).Scan(&data)
 	return data, e
 }

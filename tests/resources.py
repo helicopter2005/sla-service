@@ -23,6 +23,7 @@ insert into skills values('@','@');
 insert into services values('@','@',null,30,true);
 insert into service_required_skills values('@','@');
 insert into equipment values('@','@',null,true);
+insert into inventory values('@','@',10);
 insert into service_equipment values('@','@',2);
 insert into shift_equipment(shift_id,equipment_id,reserved_quantity,issued_quantity,used_quantity,returned_quantity,planned_quantity)
 values('@','@',3,0,0,0,6);
@@ -59,6 +60,8 @@ finally:
  db("""BEGIN;
  delete from shift_equipment where shift_id='@';
  delete from service_equipment where service_id='@';
+ delete from movements where branch_id='@';
+ delete from inventory where branch_id='@';
  delete from equipment where id='@';
  delete from service_required_skills where service_id='@';
  delete from courier_skills where courier_id='@';

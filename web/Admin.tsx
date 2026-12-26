@@ -1,3 +1,4 @@
+import Address from "./Address";
 import { Settings, Warehouse } from "./Controls";
 import { signOut, sso } from "./access";
 import { useEffect, useState } from "react";
@@ -15,6 +16,8 @@ type Row = {
   id: string;
   name: string;
   employee?: string;
+  address?: string;
+  finish_on_site?: boolean;
   branch?: string;
   minutes?: number;
   is_consumable?: boolean;
@@ -32,6 +35,8 @@ type Stock = {
   reserved_quantity: number;
   issued_quantity: number;
   used_quantity: number;
+  returned_quantity: number;
+  available_to_issue: number | null;
 };
 type Data = Catalog & {
   resources: {
@@ -90,7 +95,7 @@ type Operations = {
   auth: string;
   branch: string;
   date: string;
-  tab: "plan" | "shift";
+  tab: "plan" | "shift" | "warehouse";
   back: (branch: string, date: string) => void;
 };
 export default function Admin({ operations: op }: { operations?: Operations }) {
@@ -99,8 +104,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     [data, set] = useState<Data>(),
     [branch, choose] = useState(op?.branch || ""),
     [date, setDate] = useState(op?.date || day(new Date().toISOString()));
+  const [address, locate] = useState<string>();
   const [routes, plan] = useState<Route[]>([]),
-    [tab, show] = useState<Kind | "plan">(op?.tab || "branch"),
+    [tab, show] = useState<Kind | "plan" | "warehouse">(op?.tab || "branch"),
     [draft, edit] = useState<Partial<Row>>(),
     [issue, give] = useState(false);
   const [busy, wait] = useState(false),
@@ -228,7 +234,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     shift: r.shifts || [],
   };
   const descriptions = {
-    branch: "Отделение для выезда определяется по адресу клиента.",
+    branch:
+      "Адрес отделения используется как точка выезда. Зоны обслуживания закреплены за тремя исходными отделениями.",
     engineer:
       "Выберите отделение. В карточке инженера укажите учётную запись и навыки.",
     service:
@@ -243,7 +250,12 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     if (kind === "equipment")
       return x.is_consumable ? "Расходный материал" : "Многоразовый инструмент";
     if (kind === "branch")
-      return x.id === branch ? "Выбрано для работы с инженерами" : "";
+      return [
+        x.address,
+        x.id === branch ? "Выбрано для работы с инженерами" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
     if (kind !== "engineer" && kind !== "service") return "";
     const ids =
       kind === "engineer"
@@ -276,7 +288,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       .join(" · ");
   }
   const visible =
-    tab === "plan"
+    tab === "plan" || tab === "warehouse"
       ? []
       : lists[tab].filter((x) =>
           tab === "shift"
@@ -287,6 +299,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
   const who = (id?: string) =>
     lists.engineer.find((x) => x.id === id)?.name || "Инженер";
   const stock = (r.stock || []).filter((x) => x.shift_id === draft?.id);
+  const issueShort = stock.some(
+    (x) => (x.available_to_issue ?? 0) < x.reserved_quantity,
+  );
   const linked =
     tab === "engineer"
       ? (r.engineerSkills || []).filter((s) => s.courier_id === draft?.id)
@@ -314,6 +329,15 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           ? v + ":00+05:00"
           : v;
     }
+    if (tab === "branch" && (!draft?.id || address !== undefined)) {
+      if (!address) {
+        warn("Выберите дом из подсказок.");
+        return;
+      }
+      values.address = address;
+    }
+    if (tab === "shift" && !issue)
+      values.finishOnSite = form.has("finishOnSite");
     if (issue)
       return change("issue", { shift: draft?.id, quantities: equipment });
     if (tab === "equipment") values.consumable = form.has("consumable");
@@ -406,9 +430,11 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           <div className="eyebrow">{op ? "Диспетчер" : "Администратор"}</div>
           <h1>
             {op
-              ? tab === "shift"
-                ? "Смены"
-                : "Назначения"
+              ? tab === "warehouse"
+                ? "Склад"
+                : tab === "shift"
+                  ? "Смены"
+                  : "Назначения"
               : "Справочники и сотрудники"}
           </h1>
         </div>
@@ -440,9 +466,10 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           )}
           {(
             (op
-              ? ["shift", "plan"]
+              ? ["shift", "plan", "warehouse"]
               : Object.keys(kinds).filter((k) => k !== "shift")) as (
               | Kind
+              | "warehouse"
               | "plan"
             )[]
           ).map((t) => (
@@ -457,7 +484,11 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 say("");
               }}
             >
-              {t === "plan" ? "Назначения" : kinds[t]}
+              {t === "warehouse"
+                ? "Склад"
+                : t === "plan"
+                  ? "Назначения"
+                  : kinds[t]}
             </button>
           ))}
         </div>
@@ -487,7 +518,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
               </option>
             ))}
           </select>
-          {op && (
+          {op && tab !== "warehouse" && (
             <input
               type="date"
               aria-label="Дата смены"
@@ -500,7 +531,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
             Обновить
           </button>
         </div>
-        {op && tab === "shift" && (
+        {op && tab === "warehouse" && (
           <Warehouse
             key={branch + note + String(busy)}
             auth={auth}
@@ -513,7 +544,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
             {note}
           </p>
         )}
-        {tab === "plan" ? (
+        {tab === "warehouse" ? null : tab === "plan" ? (
           <>
             <p>
               Выберите инженера и нажмите «Назначить». Оптимизация сохранит
@@ -617,6 +648,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                   warn("");
                   give(false);
                   search("");
+                  locate(undefined);
                   edit({});
                 }}
               >
@@ -649,12 +681,94 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                   {x.minutes ? " · " + x.minutes + " мин" : ""}
                   {!op && <small>{info(tab, x)}</small>}
                 </strong>
+                {tab === "shift" && (
+                  <div className="kitSummary">
+                    <small>
+                      {x.finish_on_site
+                        ? "Без возврата в отделение"
+                        : "С возвратом в отделение"}
+                    </small>
+                    {!(r.stock || []).some((k) => k.shift_id === x.id) ? (
+                      <small>Комплект не назначен</small>
+                    ) : (
+                      <div className="roster">
+                        <table>
+                          <thead>
+                            <tr>
+                              {[
+                                "Комплект",
+                                "План",
+                                "Резерв",
+                                "Выдано",
+                                "Расход",
+                                "Сдано",
+                                "На руках",
+                              ].map((t) => (
+                                <th key={t}>{t}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(r.stock || [])
+                              .filter((k) => k.shift_id === x.id)
+                              .map((k) => (
+                                <tr key={k.equipment_id}>
+                                  <td>
+                                    {
+                                      lists.equipment.find(
+                                        (e) => e.id === k.equipment_id,
+                                      )?.name
+                                    }
+                                  </td>
+                                  <td>{k.planned_quantity}</td>
+                                  <td>{k.reserved_quantity}</td>
+                                  <td>{k.issued_quantity}</td>
+                                  <td>{k.used_quantity}</td>
+                                  <td>{k.returned_quantity}</td>
+                                  <td>
+                                    {k.issued_quantity -
+                                      k.used_quantity -
+                                      k.returned_quantity}
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+                {tab === "shift" &&
+                  x.status === "closed" &&
+                  x.finish_on_site &&
+                  (r.stock || []).some(
+                    (k) =>
+                      k.shift_id === x.id &&
+                      k.issued_quantity > k.used_quantity + k.returned_quantity,
+                  ) && (
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm("Принять весь оставшийся комплект на склад?")
+                        )
+                          change("warehouse", {
+                            branch,
+                            shift: x.id,
+                            action: "return",
+                          });
+                      }}
+                    >
+                      Принять остаток
+                    </button>
+                  )}
                 {tab === "shift" && x.status === "active" && (
                   <button
                     onClick={() => {
                       if (
                         confirm(
-                          "Все работы завершены и остаток комплекта сдан?",
+                          x.finish_on_site
+                            ? "Завершить смену без возврата оборудования?"
+                            : "Все работы завершены и остаток комплекта сдан?",
                         )
                       )
                         change("warehouse", {
@@ -664,7 +778,9 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                         });
                     }}
                   >
-                    Принять остаток и закрыть
+                    {x.finish_on_site
+                      ? "Закрыть без возврата"
+                      : "Принять остаток и закрыть"}
                   </button>
                 )}
                 {tab === "shift" && x.status === "planned" && (
@@ -672,6 +788,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     onClick={() => {
                       warn("");
                       give(true);
+                      locate(undefined);
                       edit(x);
                     }}
                   >
@@ -683,6 +800,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     onClick={() => {
                       warn("");
                       give(false);
+                      locate(undefined);
                       edit(x);
                     }}
                   >
@@ -699,7 +817,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           </section>
         )}
       </fieldset>
-      {draft && tab !== "plan" && (
+      {draft && tab !== "warehouse" && tab !== "plan" && (
         <div className="overlay">
           <form
             className="card editor"
@@ -720,18 +838,28 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
             )}
             {issue ? (
               <>
-                <p>Выдача запускает смену. Проверьте количество и резерв.</p>
+                <p>
+                  Выдача запускает смену. Доступное количество учитывает склад и
+                  резервы других смен.
+                </p>
+                {issueShort && (
+                  <p role="alert">
+                    Складского остатка не хватает для резерва смены. Пополните
+                    склад перед выдачей.
+                  </p>
+                )}
                 {stock.map((x) => (
                   <label key={x.equipment_id}>
                     {lists.equipment.find((e) => e.id === x.equipment_id)?.name}{" "}
-                    · резерв {x.reserved_quantity}
+                    · план {x.planned_quantity} · резерв {x.reserved_quantity} ·
+                    доступно к выдаче {x.available_to_issue ?? 0}
                     <input
                       type="number"
                       min={x.reserved_quantity}
-                      max={x.planned_quantity}
+                      max={x.available_to_issue ?? 0}
                       required
                       name={"qty-" + x.equipment_id}
-                      defaultValue={x.planned_quantity}
+                      defaultValue={x.available_to_issue ?? 0}
                     />
                   </label>
                 ))}
@@ -751,29 +879,30 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 )}
                 {tab === "branch" && (
                   <>
-                    <label>
-                      Адрес
-                      <input name="address" required={!draft.id} />
-                    </label>
-                    <label>
-                      Широта
-                      <input
-                        type="number"
-                        step="any"
-                        name="latitude"
-                        required={!draft.id}
-                      />
-                    </label>
-                    <label>
-                      Долгота
-                      <input
-                        type="number"
-                        step="any"
-                        name="longitude"
-                        required={!draft.id}
-                      />
-                    </label>
+                    <Address
+                      label="Адрес отделения в Тюмени"
+                      value={address ?? draft.address ?? ""}
+                      choose={(v) => locate(v)}
+                    />
+                    <small>
+                      Выберите дом из локального справочника. Новое отделение не
+                      меняет три зоны выезда.
+                    </small>
                   </>
+                )}
+                {tab === "shift" && (
+                  <label className="finishMode">
+                    <input
+                      type="checkbox"
+                      name="finishOnSite"
+                      defaultChecked={draft.finish_on_site}
+                    />
+                    Завершить смену у последнего клиента
+                    <small>
+                      Без обратного пути. Остаток остаётся у инженера до
+                      отдельной сдачи.
+                    </small>
+                  </label>
                 )}
                 {tab === "equipment" && (
                   <label>
@@ -924,7 +1053,10 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
               >
                 Назад
               </button>
-              <button className="primary" disabled={busy}>
+              <button
+                className="primary"
+                disabled={busy || (issue && issueShort)}
+              >
                 {issue ? "Выдать" : "Сохранить"}
               </button>
             </div>

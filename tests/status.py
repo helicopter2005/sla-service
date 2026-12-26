@@ -11,6 +11,7 @@ def create(kind,**body):
 uid=api('login','engineer')['ID']
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 item=create('equipment',name=str(uuid4()),consumable=True)
+call(1,'v1/warehouse','dispatcher',data=dict(branch=branch,action='adjust',equipment=item,delta=100))
 skill=create('skill',name=str(uuid4()))
 srv=create('service',skills=[skill],name=str(uuid4()),minutes=30,equipment={item:1})
 eng=create('engineer',skills=[skill],name='Test',employee=uid,branch=branch)

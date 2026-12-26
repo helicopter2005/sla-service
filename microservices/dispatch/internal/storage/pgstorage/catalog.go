@@ -11,14 +11,14 @@ import (
 func (r Resources) Catalog(ctx context.Context, admin bool) (json.RawMessage, error) {
 	var out json.RawMessage
 	e := r.DB.QueryRowContext(ctx, `select json_build_object(
- 'policy',(select row_to_json(policy) from scheduling_policy policy),'branches',(select coalesce(json_agg(json_build_object('id',id,'name',name,'timezone',timezone) order by name),'[]') from branches where is_active),
+ 'policy',(select row_to_json(policy) from scheduling_policy policy),'branches',(select coalesce(json_agg(json_build_object('id',id,'name',name,'timezone',timezone,'address',address) order by name),'[]') from branches where is_active),
  'services',(select coalesce(json_agg(json_build_object('id',id,'name',name,'minutes',duration_minutes) order by name),'[]') from services where is_active),
  'resources',case when $1::boolean then json_build_object(
  'skills',(select json_agg(k) from skills k),
  'equipment',(select json_agg(e) from equipment e),
  'engineers',(select json_agg(json_build_object('id',id,'branch',branch_id,'employee',employee_id,'name',full_name)) from couriers),
  'shifts',(select json_agg(s) from courier_shifts s),
- 'stock',(select json_agg(s) from shift_equipment s),
+ 'stock',(select json_agg(to_jsonb(k)||jsonb_build_object('available_to_issue',case when s.status='planned' then kit_limit(s.branch_id,k.equipment_id,k.shift_id,k.planned_quantity) else null end)) from shift_equipment k join courier_shifts s on s.id=k.shift_id),
  'engineerSkills',(select json_agg(s) from courier_skills s),
  'serviceSkills',(select json_agg(s) from service_required_skills s),
  'requirements',(select json_agg(s) from service_equipment s)) end)`, admin).Scan(&out)
@@ -69,6 +69,9 @@ func (r Resources) create(ctx context.Context, c models.Catalog) (string, error)
 			return "", models.Conflict
 		}
 		e = insert("insert into courier_shifts values(gen_random_uuid(),$1,$2,$3,$4,$5,null,null,'planned')", c.Engineer, c.Branch, c.Start, c.End, c.Minutes)
+		if e == nil && c.FinishOnSite {
+			_, e = tx.ExecContext(ctx, "update courier_shifts set finish_on_site=true where id=$1", id)
+		}
 	default:
 		return "", models.Invalid
 	}

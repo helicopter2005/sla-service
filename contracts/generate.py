@@ -66,10 +66,11 @@ op(1,1,'create',dict(kind='service',name='Монтаж',minutes=30,equipment={ui
 create=spec['paths']['/v1/create']['post']
 body=create['requestBody']['content']['application/json']['schema']
 body['required']=['kind']
+body['properties']['finishOnSite']=dict(type='boolean',description='Завершить смену у последнего клиента без обратного маршрута.')
 body['properties']['kind']['enum']=['branch','skill','equipment','service','engineer','shift']
 body['properties']['equipment']=dict(type='object',additionalProperties=dict(type='integer'))
 for path in ('create','resources','catalog'):
- spec['paths']['/v1/'+path]['post']['description']='Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.'
+ spec['paths']['/v1/'+path]['post']['description']='Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Для отделения в профиле Тюмени указывайте дом из suggest. Координаты определяет сервер. Время RFC3339, длительность и подготовка в минутах.'
 op(1,1,'edit',dict(kind='service',id=uid,changes=dict(minutes=45)),dict(id=uid),'admin')
 item=spec['paths']['/v1/edit']['post']
 item['description']='Dispatch. Администратор. Частичное изменение справочника по UUID. Повтор устанавливает те же значения. 409 при влиянии на действующий план.'
@@ -117,7 +118,7 @@ props['name']['maxLength']=100
 policy=dict(factor=1.8,horizon=5,step=30,preparation=30,target=95)
 op(1,1,'policy',policy,policy,'admin')
 op(1,1,'activity',None,[dict(id=1,action="update",at=t)],'admin')
-op(1,1,'warehouse',dict(branch=uid),dict(items=[dict(name='Роутер',id=uid,quantity=1)],history=[dict(delta=1,at=t)]),'dispatcher')
+op(1,1,'warehouse',dict(branch=uid),dict(items=[dict(name='Роутер',id=uid,quantity=1,reserved=0,held=0)],history=[dict(delta=1,at=t)]),'dispatcher')
 op(1,4,'access',None,dict(issuer='http://127.0.0.1:8105/realms/sla'))
 op(1,4,'employees',None,[dict(ID=uid,Username='engineer')],'admin')
 op(5,3,'fleet-position',dict(order=uid),dict(state='stale'),'dispatcher')
@@ -130,5 +131,5 @@ for a in ('access','employees','activity','plan'):
 book=spec['paths']['/v1/book']['post']
 book['responses']['200']['content']['application/json']['schema']['properties']['code']=dict(type='string',format='uuid')
 props['details']=dict(type='object',properties={k:dict(type='string') for k in ('Apartment','Floor','Entrance','Intercom','Note')})
-spec['paths']['/v1/warehouse']['post']['requestBody']['content']['application/json']['schema']['properties'].update(action=dict(type='string',enum=['adjust','close']),delta=dict(type='integer'),shift=schema(uid),equipment=schema(uid))
+spec['paths']['/v1/warehouse']['post']['requestBody']['content']['application/json']['schema']['properties'].update(action=dict(type='string',enum=['adjust','close','return']),delta=dict(type='integer'),shift=schema(uid),equipment=schema(uid))
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

@@ -14,7 +14,7 @@ var editable = map[string]map[string]string{
 	"engineer":  {"name": "full_name", "phone": "phone", "employee": "employee_id", "active": "is_active"},
 	"skill":     {"name": "name", "description": "description"},
 	"equipment": {"name": "name", "description": "description", "consumable": "is_consumable"},
-	"shift":     {"minutes": "preparation_minutes", "start": "start_at", "end": "end_at"},
+	"shift":     {"finishOnSite": "finish_on_site", "minutes": "preparation_minutes", "start": "start_at", "end": "end_at"},
 }
 
 func (r Resources) Edit(ctx context.Context, in models.Edit) error {
@@ -62,7 +62,7 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 			return models.Invalid
 		}
 		switch field {
-		case "active", "consumable":
+		case "active", "consumable", "finishOnSite":
 			if _, ok := v.(bool); !ok {
 				return models.Invalid
 			}

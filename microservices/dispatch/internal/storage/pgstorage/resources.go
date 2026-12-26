@@ -18,17 +18,20 @@ func (r Resources) Issue(ctx context.Context, in models.Issue) error {
 	if e = audit(ctx, tx); e != nil {
 		return e
 	}
-	var id string
-	e = tx.QueryRowContext(ctx, `select s.id from courier_shifts s
+	var id, branch string
+	e = tx.QueryRowContext(ctx, `select s.id,s.branch_id from courier_shifts s
  join couriers c on c.id=s.courier_id and c.branch_id=s.branch_id
  join branches b on b.id=s.branch_id
  where s.id=$1 and s.status='planned' and s.actual_start_at is null
  and c.is_active and b.is_active and now()>=s.start_at and now()<s.end_at
- for update of s`, in.Shift).Scan(&id)
+ for update of s`, in.Shift).Scan(&id, &branch)
 	if errors.Is(e, sql.ErrNoRows) {
 		return models.Conflict
 	}
 	if e != nil {
+		return e
+	}
+	if e = lockStock(ctx, tx, branch); e != nil {
 		return e
 	}
 	rows, e := tx.QueryContext(ctx, `select equipment_id,planned_quantity,issued_quantity,used_quantity,returned_quantity,reserved_quantity
@@ -56,13 +59,7 @@ func (r Resources) Issue(ctx context.Context, in models.Issue) error {
 		return models.Conflict
 	}
 	for key, quantity := range in.Quantities {
-		var branch string
-		e = tx.QueryRowContext(ctx, "select s.branch_id from courier_shifts s join inventory i on i.branch_id=s.branch_id and i.equipment_id=$2 where s.id=$1", id, key).Scan(&branch)
-		if e == nil {
-			if e = moveStock(ctx, tx, branch, key, id, -quantity, "Выдача"); e != nil {
-				return e
-			}
-		} else if !errors.Is(e, sql.ErrNoRows) {
+		if e = moveStock(ctx, tx, branch, key, id, -quantity, "Выдача"); e != nil {
 			return e
 		}
 		if _, e = tx.ExecContext(ctx, "update shift_equipment set issued_quantity=$3 where shift_id=$1 and equipment_id=$2", id, key, quantity); e != nil {
@@ -79,7 +76,7 @@ func (r Resources) Issue(ctx context.Context, in models.Issue) error {
 func (r Resources) Candidates(ctx context.Context, in models.Search) ([]models.Candidate, error) {
 	rows, e := r.DB.QueryContext(ctx, `
  select s.id,c.id,coalesce(p.version,0),v.duration_minutes,s.status='active',
- req.quantity,eq.is_consumable,st.planned_quantity,st.issued_quantity,st.used_quantity,st.returned_quantity,st.reserved_quantity
+ req.quantity,eq.is_consumable,case when st.shift_id is null then null else kit_limit(b.id,eq.id,s.id,st.planned_quantity) end,st.issued_quantity,st.used_quantity,st.returned_quantity,st.reserved_quantity
  from courier_shifts s
  join branches b on b.id=s.branch_id and b.is_active
  join couriers c on c.id=s.courier_id and c.branch_id=b.id and c.is_active

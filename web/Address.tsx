@@ -3,9 +3,11 @@ import { post } from "./api";
 
 type Reply = { addresses: string[]; source: string };
 export default function Address({
+  label = "Адрес выезда в Тюмени",
   value,
   choose,
 }: {
+  label?: string;
   value: string;
   choose: (v: string, city: boolean) => void;
 }) {
@@ -49,7 +51,7 @@ export default function Address({
   return (
     <div className="address">
       <label>
-        Адрес выезда в Тюмени
+        {label}
         <input
           role="combobox"
           aria-expanded={items.length > 0}

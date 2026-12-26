@@ -29,6 +29,7 @@ type Visit struct {
 	Point
 }
 type Shift struct {
+	FinishOnSite     bool
 	ID, Zone         string
 	Ready, End       time.Time
 	Minutes, Version int
@@ -48,20 +49,21 @@ type Receipt struct {
 	Window time.Time `json:"window"`
 }
 type Catalog struct {
-	Employee   string         `json:"employee"`
-	Kind       string         `json:"kind"`
-	Name       string         `json:"name"`
-	Address    string         `json:"address"`
-	Latitude   float64        `json:"latitude"`
-	Longitude  float64        `json:"longitude"`
-	Branch     string         `json:"branch"`
-	Engineer   string         `json:"engineer"`
-	Minutes    int            `json:"minutes"`
-	Start      time.Time      `json:"start"`
-	End        time.Time      `json:"end"`
-	Consumable bool           `json:"consumable"`
-	Skills     []string       `json:"skills"`
-	Equipment  map[string]int `json:"equipment"`
+	FinishOnSite bool           `json:"finishOnSite"`
+	Employee     string         `json:"employee"`
+	Kind         string         `json:"kind"`
+	Name         string         `json:"name"`
+	Address      string         `json:"address"`
+	Latitude     float64        `json:"latitude"`
+	Longitude    float64        `json:"longitude"`
+	Branch       string         `json:"branch"`
+	Engineer     string         `json:"engineer"`
+	Minutes      int            `json:"minutes"`
+	Start        time.Time      `json:"start"`
+	End          time.Time      `json:"end"`
+	Consumable   bool           `json:"consumable"`
+	Skills       []string       `json:"skills"`
+	Equipment    map[string]int `json:"equipment"`
 }
 type Edit struct {
 	Kind    string

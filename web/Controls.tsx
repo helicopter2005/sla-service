@@ -108,7 +108,13 @@ export function Settings({
   );
 }
 type Stock = {
-  items: { id: string; name: string; quantity: number | null }[];
+  items: {
+    id: string;
+    name: string;
+    quantity: number;
+    reserved: number;
+    held: number;
+  }[];
   history: { at: string; name: string; reason: string; delta: number }[];
 };
 export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
@@ -120,6 +126,7 @@ export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
     say("");
     try {
       set(await post<Stock>("warehouse", { branch, ...body }, auth));
+      if (Object.keys(body).length) say("Операция проведена");
     } catch {
       say("Проверьте доступность склада и остаток.");
     } finally {
@@ -130,12 +137,47 @@ export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
     run();
   }, [branch]);
   return (
-    <details className="report">
-      <summary>Склад отделения</summary>
+    <section className="card shift warehouse">
+      <h2>Остатки отделения</h2>
       <p>
-        Первый приход включает контроль остатка позиции. При закрытии смены
-        неиспользованный комплект возвращается на склад.
+        Резерв учитывает заявки до выдачи. Оборудование на руках уже вычтено из
+        складского остатка.
       </p>
+      <div className="roster">
+        <table>
+          <thead>
+            <tr>
+              {[
+                "Оборудование",
+                "На складе",
+                "Резерв",
+                "Свободно",
+                "На руках",
+              ].map((t) => (
+                <th key={t}>{t}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {data?.items.map((i) => (
+              <tr key={i.id}>
+                <td>{i.name}</td>
+                <td>{i.quantity}</td>
+                <td>{i.reserved}</td>
+                <td>
+                  <strong
+                    className={i.quantity <= i.reserved ? "riskText" : ""}
+                  >
+                    {Math.max(0, i.quantity - i.reserved)}
+                  </strong>
+                </td>
+                <td>{i.held}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>Приход и списание</h3>
       <form
         className="toolbar"
         onSubmit={(e) => {
@@ -151,7 +193,7 @@ export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
         <select name="item" aria-label="Позиция" required>
           {data?.items.map((i) => (
             <option key={i.id} value={i.id}>
-              {i.name} · {i.quantity ?? "учёт не начат"}
+              {i.name} · {i.quantity}
             </option>
           ))}
         </select>
@@ -170,6 +212,7 @@ export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
         <button disabled={busy}>Провести</button>
       </form>
       {msg && <p>{msg}</p>}
+      <h3>Последние движения</h3>
       <div className="roster">
         {data?.history.map((h, i) => (
           <p key={i}>
@@ -177,6 +220,6 @@ export function Warehouse({ auth, branch }: { auth: string; branch: string }) {
           </p>
         ))}
       </div>
-    </details>
+    </section>
   );
 }

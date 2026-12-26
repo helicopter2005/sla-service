@@ -40,6 +40,13 @@ with sync_playwright() as pw:
     a=login('admin')
     expect(btn(a,'Смены')).to_have_count(0)
     expect(btn(a,'Назначения')).to_have_count(0)
+    expect(btn(a,'Склад')).to_have_count(0)
+    btn(a,'Отделения').click()
+    btn(a,'Добавить').click()
+    a.get_by_role('combobox',name='Адрес отделения в Тюмени').fill('Республики 12')
+    a.get_by_role('option',name='улица Республики, 12',exact=True).click()
+    expect(a.get_by_role('dialog').get_by_label('Широта')).to_have_count(0)
+    btn(a,'Назад').click()
     for tab,name in [('Инженеры','Тестов'),('Услуги','Тест монтажа')]:
         btn(a,tab).click()
         if not a.locator('.resource').count():
@@ -63,6 +70,16 @@ with sync_playwright() as pw:
         btn(a,'Назад').click()
     print('Edit multiple skills and supplies OK')
     d=login('dispatcher')
+    btn(d,'Склад').click()
+    expect(d.get_by_role('columnheader',name='На складе')).to_be_visible()
+    expect(d.get_by_role('columnheader',name='На руках')).to_be_visible()
+    for item in ['Роутер','Коннектор RJ-45']:
+        d.get_by_label("Позиция",exact=True).select_option(next(e["id"] for e in r["equipment"] if e["name"]==item))
+        d.get_by_label("Количество",exact=True).fill("10")
+        with d.expect_response("**/v1/warehouse") as response:
+            btn(d,"Провести").click()
+        assert response.value.ok
+    btn(d,"План смен").click()
     d.get_by_label('Дата смены').fill(tomorrow)
     btn(d,'Смены').click()
     btn(d,'Добавить').wait_for()
@@ -137,5 +154,6 @@ with sync_playwright() as pw:
     btn(d,'Выдать').click()
     d.get_by_text('На смене',exact=True).wait_for()
     assert sql('dispatch_db','select sum(issued_quantity) from shift_equipment')=='2'
+    expect(d.get_by_role('columnheader',name='Выдано').first).to_be_visible()
     print('Dispatcher issue OK')
     browser.close()

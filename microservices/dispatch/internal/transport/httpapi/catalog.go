@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"sla/internal/platform"
 	"sla/microservices/dispatch/internal/models"
 	"sla/microservices/dispatch/internal/services/dispatch"
@@ -47,6 +48,29 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 				}
 			}
 		}
+		if in.Kind == "branch" && os.Getenv("GRAPH") == "tyumen" {
+			if in.Changes["address"] != nil {
+				var address string
+				if json.Unmarshal(in.Changes["address"], &address) != nil {
+					fail(400)
+					return
+				}
+				point, e := dispatch.Resolve(r.Context(), address)
+				if e != nil {
+					if e == models.Invalid {
+						fail(400)
+					} else {
+						fail(503)
+					}
+					return
+				}
+				in.Changes["latitude"], _ = json.Marshal(point.Latitude)
+				in.Changes["longitude"], _ = json.Marshal(point.Longitude)
+			} else if in.Changes["latitude"] != nil || in.Changes["longitude"] != nil {
+				fail(400)
+				return
+			}
+		}
 		switch e := svc.Resources.Edit(r.Context(), in); e {
 		case models.Invalid:
 			fail(400)
@@ -77,6 +101,18 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 		if c.Kind != "shift" && strings.TrimSpace(c.Name) == "" || c.Kind == "branch" && (strings.TrimSpace(c.Address) == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180) || c.Kind == "shift" && (c.Start.IsZero() || !c.Start.Before(c.End)) || c.Minutes < 0 || c.Minutes > 1440 {
 			fail(400)
 			return
+		}
+		if c.Kind == "branch" && os.Getenv("GRAPH") == "tyumen" {
+			point, e := dispatch.Resolve(r.Context(), c.Address)
+			if e != nil {
+				if e == models.Invalid {
+					fail(400)
+				} else {
+					fail(503)
+				}
+				return
+			}
+			c.Latitude, c.Longitude = point.Latitude, point.Longitude
 		}
 		id, e := svc.Resources.Create(r.Context(), c)
 		switch {

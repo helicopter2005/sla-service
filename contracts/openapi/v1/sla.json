@@ -3052,7 +3052,7 @@
         "x-port": 1,
         "x-role": "",
         "security": [],
-        "description": "Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Время RFC3339, длительность и подготовка в минутах.",
+        "description": "Dispatch. Справочники. Чтение повторяемо. Создание не повторять автоматически. UUID выдаёт сервер. Для отделения в профиле Тюмени указывайте дом из suggest. Координаты определяет сервер. Время RFC3339, длительность и подготовка в минутах.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -3652,6 +3652,10 @@
                   },
                   "consumable": {
                     "type": "boolean"
+                  },
+                  "finishOnSite": {
+                    "type": "boolean",
+                    "description": "Завершить смену у последнего клиента без обратного маршрута."
                   },
                   "employee": {
                     "type": "string",
@@ -6040,12 +6044,20 @@
                           },
                           "quantity": {
                             "type": "number"
+                          },
+                          "reserved": {
+                            "type": "number"
+                          },
+                          "held": {
+                            "type": "number"
                           }
                         },
                         "required": [
                           "name",
                           "id",
-                          "quantity"
+                          "quantity",
+                          "reserved",
+                          "held"
                         ]
                       }
                     },
@@ -6078,7 +6090,9 @@
                     {
                       "name": "Роутер",
                       "id": "10000000-0000-4000-8000-000000000001",
-                      "quantity": 1
+                      "quantity": 1,
+                      "reserved": 0,
+                      "held": 0
                     }
                   ],
                   "history": [
@@ -6106,7 +6120,8 @@
                     "type": "string",
                     "enum": [
                       "adjust",
-                      "close"
+                      "close",
+                      "return"
                     ]
                   },
                   "delta": {

@@ -3,6 +3,7 @@ package pgstorage
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"reflect"
 	"sla/microservices/dispatch/internal/models"
 	"time"
@@ -13,10 +14,20 @@ func (r Resources) Schedule(ctx context.Context, c models.Change) ([]models.Rout
 }
 func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, error) {
 	rows, e := db.QueryContext(ctx, `
- select eng.full_name,s.status,s.id,s.courier_id,coalesce(p.version,0),b.latitude,b.longitude,
+ with routes as (
+ select s0.id from courier_shifts s0 join branches b0 on b0.id=s0.branch_id
+ join couriers eng0 on eng0.id=s0.courier_id and eng0.is_active and eng0.branch_id=b0.id
+ where s0.branch_id=$1 and (s0.start_at at time zone b0.timezone)::date in ($2::date,nullif($3,'')::date) and s0.status in ('planned','active')
+ ), warehouse as (
+ select coalesce(json_object_agg(i.equipment_id,greatest(0,i.quantity-reserved_stock($1,i.equipment_id)+
+ coalesce((select sum(k.reserved_quantity) from shift_equipment k join routes r on r.id=k.shift_id join courier_shifts other on other.id=r.id
+ where other.status='planned' and other.end_at>now() and k.equipment_id=i.equipment_id),0))),'{}') stock
+ from inventory i where i.branch_id=$1
+ )
+ select (select stock from warehouse),s.finish_on_site,eng.full_name,s.status,s.id,s.courier_id,coalesce(p.version,0),b.latitude,b.longitude,
  coalesce(s.actual_start_at,s.start_at)+s.preparation_minutes*interval '1 minute',s.end_at,s.available_after,
  (select coalesce(json_agg(k.skill_id order by k.skill_id),'[]') from courier_skills k where k.courier_id=s.courier_id),
- (select coalesce(json_object_agg(st.equipment_id,case when s.status='active' then st.issued_quantity-st.used_quantity-st.returned_quantity else coalesce(st.planned_quantity,0) end),'{}') from shift_equipment st where st.shift_id=s.id),
+ (select coalesce(json_object_agg(st.equipment_id,case when s.status='active' then st.issued_quantity-st.used_quantity-st.returned_quantity else st.planned_quantity end),'{}') from shift_equipment st where st.shift_id=s.id),
  (select coalesce(json_agg(json_build_object(
  'Address',a.address,'Service',(select name from services where id=o.service_id),
  'Arrived',(select max(changed_at) from order_status_history where order_id=o.id and new_status='arrived'),
@@ -37,14 +48,14 @@ func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, 
 	list := []models.Route{}
 	for rows.Next() {
 		var s models.Route
-		var skills, cap, jobs []byte
-		if e = rows.Scan(&s.Name, &s.State, &s.ID, &s.Engineer, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &s.Ready, &s.End, &s.Available, &skills, &cap, &jobs); e != nil {
+		var skills, cap, jobs, warehouse []byte
+		if e = rows.Scan(&warehouse, &s.FinishOnSite, &s.Name, &s.State, &s.ID, &s.Engineer, &s.Version, &s.Depot.Latitude, &s.Depot.Longitude, &s.Ready, &s.End, &s.Available, &skills, &cap, &jobs); e != nil {
 			return nil, e
 		}
 		for _, v := range []struct {
 			data   []byte
 			target any
-		}{{skills, &s.Skills}, {cap, &s.Capacity}, {jobs, &s.Jobs}} {
+		}{{warehouse, &s.Warehouse}, {skills, &s.Skills}, {cap, &s.Capacity}, {jobs, &s.Jobs}} {
 			if e = json.Unmarshal(v.data, v.target); e != nil {
 				return nil, e
 			}
@@ -64,6 +75,9 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 	}
 	// No network calls or solver execution inside the critical section.
 	if _, e = tx.ExecContext(ctx, "lock table courier_shifts in exclusive mode"); e != nil {
+		return e
+	}
+	if e = lockStock(ctx, tx, c.Branch); e != nil {
 		return e
 	}
 	current, e := schedule(ctx, tx, c)
@@ -100,6 +114,15 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 		s.Version++
 		stock := map[string]int{}
 		for pos, j := range s.Jobs {
+			if os.Getenv("GRAPH") == "tyumen" && (j.Previous != s.ID || j.ID == c.Order && (c.Action == "assign" || c.Action == "move")) {
+				var valid bool
+				if err := tx.QueryRowContext(ctx, "select tyumen_zone(latitude,longitude)=$2::uuid from order_addresses where order_id=$1", j.ID, c.Branch).Scan(&valid); err != nil {
+					return err
+				}
+				if !valid {
+					return models.Conflict
+				}
+			}
 			if c.Action == "move" && j.ID == c.Order {
 				if !j.Start.After(time.Now()) {
 					return models.Conflict
@@ -127,6 +150,13 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 	}
 	if e != nil {
 		return e
+	}
+	var short bool
+	if e = tx.QueryRowContext(ctx, `select exists(select from equipment k left join inventory i on i.equipment_id=k.id and i.branch_id=$1 where reserved_stock($1,k.id)>coalesce(i.quantity,0))`, c.Branch).Scan(&short); e != nil {
+		return e
+	}
+	if short {
+		return models.Conflict
 	}
 	return tx.Commit()
 }

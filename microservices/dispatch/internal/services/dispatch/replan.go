@@ -13,6 +13,8 @@ import (
 )
 
 type vehicle struct {
+	Planned  bool           `json:"planned"`
+	Fixed    map[string]int `json:"fixed"`
 	ID       string         `json:"id"`
 	Eligible []int          `json:"eligible"`
 	Arcs     [][3]int       `json:"arcs"`
@@ -72,9 +74,23 @@ func start(s models.Route, now time.Time) cursor {
 }
 func network(s models.Route, now time.Time, jobs []models.Job, m roads) vehicle {
 	p := start(s, now)
-	v := vehicle{ID: s.ID, Eligible: []int{}, Arcs: [][3]int{}, Capacity: p.stock}
+	v := vehicle{ID: s.ID, Eligible: []int{}, Arcs: [][3]int{}, Capacity: p.stock, Planned: s.State == "planned", Fixed: map[string]int{}}
+	for _, j := range s.Jobs {
+		if j.Status == "completed" {
+			continue
+		}
+		for k, n := range j.Consume {
+			v.Fixed[k] += n
+		}
+		for k, n := range j.Tools {
+			v.Fixed[k] = max(v.Fixed[k], n)
+		}
+	}
 	arc := func(i, k int, a, b models.Point, t, limit time.Time) {
 		n := m.seconds(a, b)
+		if k == -1 && s.FinishOnSite {
+			n = 0
+		}
 		if n >= 0 && !after(t, n).After(limit) {
 			v.Arcs = append(v.Arcs, [3]int{i, k, n})
 		}
@@ -98,12 +114,12 @@ func network(s models.Route, now time.Time, jobs []models.Job, m roads) vehicle 
 	}
 	return v
 }
-func global(ctx context.Context, jobs []models.Job, vehicles []vehicle) (string, []string, error) {
+func global(ctx context.Context, jobs []models.Job, vehicles []vehicle, warehouse map[string]int) (string, []string, error) {
 	var answer struct {
 		Status      string
 		Assignments []string
 	}
-	body, e := json.Marshal(map[string]any{"jobs": jobs, "vehicles": vehicles})
+	body, e := json.Marshal(map[string]any{"jobs": jobs, "vehicles": vehicles, "warehouse": warehouse})
 	if e != nil {
 		return "", nil, e
 	}
@@ -131,6 +147,9 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 		m := roads{}
 		for i := range old {
 			v := &old[i]
+			if v.FinishOnSite {
+				continue
+			}
 			if len(v.Jobs) == 0 {
 				v.ReturnSeconds = new(int)
 				continue
@@ -234,10 +253,10 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 	for _, v := range routes {
 		fleet = append(fleet, network(v, now, jobs, m))
 	}
-	status, ids, e := global(ctx, jobs, fleet)
+	status, ids, e := global(ctx, jobs, fleet, old[0].Warehouse)
 	if e == models.Conflict {
 		result.Status = "conflict"
-		result.Conflict = "Нельзя сохранить все окна и возврат в смену. Добавьте смену с нужными навыками и комплектом или согласуйте перенос."
+		result.Conflict = "Нельзя сохранить все окна и ограничения смен. Добавьте смену с нужными навыками и комплектом или согласуйте перенос."
 		for _, j := range jobs {
 			result.Notify = append(result.Notify, j.ID)
 		}
@@ -278,6 +297,9 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 			continue
 		}
 		back := m.seconds(p.point, v.Depot)
+		if v.FinishOnSite {
+			back = 0
+		}
 		if back < 0 || after(p.at, back).After(v.End) {
 			return result, unavailable
 		}

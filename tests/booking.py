@@ -13,6 +13,7 @@ def create(kind,**data):
 branch=create('branch',name=str(uuid4()),address='Test',latitude=57.1522,longitude=65.5272)
 skill=create('skill',name=str(uuid4()))
 item=create('equipment',name=str(uuid4()),consumable=True)
+call(1,'v1/warehouse','dispatcher',data=dict(branch=branch,action='adjust',equipment=item,delta=100))
 srv=create('service',name=str(uuid4()),minutes=30,skills=[skill],equipment={item:1})
 eng=create('engineer',name='Test',branch=branch,skills=[skill])
 tomorrow=(datetime.now(timezone(timedelta(hours=5)))+timedelta(days=1)).replace(hour=9,minute=0,second=0,microsecond=0)

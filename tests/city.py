@@ -45,7 +45,7 @@ for i in range(4):
 catalog=json.loads(call(1,'v1/catalog'))
 q=dict(service=catalog['services'][0]['id'],address=addresses[0],days=5)
 result=search()
-assert result['branch']==next(b['id'] for b in catalog['branches'] if b['name']=='Load')
+assert result['branch']==next(b['id'] for b in catalog['branches'] if b['name']=='Центральное отделение')
 payload=dict(q,window=result['windows'][0],key=str(uuid4()),name='QA',contact='+70000000000')
 before=count()
 call(1,'v1/windows',data=dict(q,address='Фикстура'),expected=400)
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
         field.fill('неттакогодома999')
         expect(button).to_be_disabled()
         page.get_by_text('Дом не найден',exact=False).wait_for()
-        field.fill('широтная 100')
+        field.fill('Республики 36')
         page.get_by_role('option',name=addresses[3],exact=True).click()
         with page.expect_response('**/roads.json') as response:
             button.click()

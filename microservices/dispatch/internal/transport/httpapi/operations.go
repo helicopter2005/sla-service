@@ -57,7 +57,7 @@ func operations(mux *http.ServeMux, svc dispatch.Service) {
 			}
 			x.Actor = platform.Employee(ctx).ID
 			if action == "warehouse" {
-				if !uuid.MatchString(x.Branch) || x.Action == "adjust" && (!uuid.MatchString(x.Equipment) || x.Delta == 0 || x.Delta < -1000000 || x.Delta > 1000000) || x.Action == "close" && !uuid.MatchString(x.Shift) {
+				if !uuid.MatchString(x.Branch) || x.Action == "adjust" && (!uuid.MatchString(x.Equipment) || x.Delta == 0 || x.Delta < -1000000 || x.Delta > 1000000) || (x.Action == "close" || x.Action == "return") && !uuid.MatchString(x.Shift) {
 					fail(400)
 					return
 				}

@@ -29,6 +29,8 @@ type Job struct {
 	Travel         int
 }
 type Route struct {
+	Warehouse     map[string]int `json:"-"`
+	FinishOnSite  bool
 	Name, State   string
 	ReturnSeconds *int
 	ID, Engineer  string
