@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"math"
 	"sla/internal/platform"
 	"sla/microservices/dispatch/internal/models"
 )
@@ -100,6 +102,71 @@ func moveStock(ctx context.Context, tx *sql.Tx, branch, item, shift string, n in
 	_, e = tx.ExecContext(ctx, "insert into movements(branch_id,equipment_id,shift_id,delta,reason,actor) values($1,$2,nullif($3,'')::uuid,$4,$5,$6)", branch, item, shift, n, reason, platform.Employee(ctx).ID)
 	return e
 }
+
+// Credit only equipment that was originally debited from this warehouse.
+func stockReturn(ctx context.Context, tx *sql.Tx, branch, shift, item string, n int) error {
+	var backed int
+	err := tx.QueryRowContext(ctx, `
+ select greatest(0, -coalesce(sum(m.delta),0)-k.used_quantity)
+ from shift_equipment k left join movements m on m.shift_id=k.shift_id and m.equipment_id=k.equipment_id
+ where k.shift_id=$1 and k.equipment_id=$2 group by k.used_quantity
+ `, shift, item).Scan(&backed)
+	if err != nil {
+		return err
+	}
+	return moveStock(ctx, tx, branch, item, shift, min(backed, n), "Возврат")
+}
+
+func exchangeKit(ctx context.Context, tx *sql.Tx, x models.Operation) error {
+	var revision int64
+	err := tx.QueryRowContext(ctx, `select kit_revision from courier_shifts
+ where id=$1 and branch_id=$2 and status='active' for update`, x.Shift, x.Branch).Scan(&revision)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.Conflict
+	}
+	if err != nil {
+		return err
+	}
+	if revision != *x.KitRevision {
+		return models.Conflict
+	}
+	if err = lockStock(ctx, tx, x.Branch); err != nil {
+		return err
+	}
+	for item, delta := range x.Deltas {
+		var issued, used, returned, reserved int
+		err = tx.QueryRowContext(ctx, `select issued_quantity,used_quantity,returned_quantity,reserved_quantity
+  from shift_equipment where shift_id=$1 and equipment_id=$2`, x.Shift, item).Scan(&issued, &used, &returned, &reserved)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if delta > 0 {
+			if issued > math.MaxInt32-delta {
+				return models.Invalid
+			}
+			if err = moveStock(ctx, tx, x.Branch, item, x.Shift, -delta, "Выдача"); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, `insert into shift_equipment(shift_id,equipment_id,reserved_quantity,issued_quantity,used_quantity,returned_quantity,planned_quantity)
+    values($1,$2,0,$3,0,0,$3) on conflict(shift_id,equipment_id) do update
+    set issued_quantity=shift_equipment.issued_quantity+$3,planned_quantity=greatest(shift_equipment.planned_quantity,shift_equipment.issued_quantity+$3)`, x.Shift, item, delta)
+		} else {
+			if -delta > issued-used-returned-reserved {
+				return fmt.Errorf("%w: сдача превышает свободный остаток на руках", models.Conflict)
+			}
+			if err = stockReturn(ctx, tx, x.Branch, x.Shift, item, -delta); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, `update shift_equipment set returned_quantity=returned_quantity-$3 where shift_id=$1 and equipment_id=$2`, x.Shift, item, delta)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	_, err = tx.ExecContext(ctx, "update courier_shifts set kit_revision=kit_revision+1 where id=$1", x.Shift)
+	return err
+}
+
 func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawMessage, error) {
 	if x.Action != "" {
 		tx, e := r.DB.BeginTx(ctx, nil)
@@ -122,6 +189,10 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 			if e = moveStock(ctx, tx, x.Branch, x.Equipment, "", x.Delta, reason); e != nil {
 				return nil, e
 			}
+		case "exchange":
+			if e = exchangeKit(ctx, tx, x); e != nil {
+				return nil, e
+			}
 		case "close", "return":
 			var id string
 			var field bool
@@ -133,7 +204,7 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 				return nil, models.Conflict
 			}
 			var pending bool
-			if e = tx.QueryRowContext(ctx, "select exists(select from plan_items i join courier_plans p on p.id=i.plan_id join orders o on o.id=i.order_id where p.shift_id=$1 and o.status<>'completed')", id).Scan(&pending); e != nil {
+			if e = tx.QueryRowContext(ctx, "select exists(select from plan_items i join courier_plans p on p.id=i.plan_id join orders o on o.id=i.order_id where p.shift_id=$1 and o.status<>'completed' and not ($2 and o.status='confirmed' and o.time_window_end<=now()))", id, x.Action == "close" && x.CancelExpired).Scan(&pending); e != nil {
 				return nil, e
 			}
 			if pending {
@@ -143,6 +214,22 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 				return nil, e
 			}
 			if x.Action == "close" {
+				if x.CancelExpired {
+					if _, e = tx.ExecContext(ctx, `with removed as (
+                   delete from plan_items i using courier_plans p,orders o
+                   where i.plan_id=p.id and p.shift_id=$1 and o.id=i.order_id and o.status='confirmed' and o.time_window_end<=now()
+                   returning i.order_id
+                 ), cancelled as (
+                   update orders o set status='cancelled',updated_at=now() from removed r where o.id=r.order_id returning o.id
+                 )
+                 insert into order_status_history(order_id,old_status,new_status,changed_by,changed_at)
+                 select id,'confirmed','cancelled',$2,now() from cancelled`, id, x.Actor); e != nil {
+						return nil, e
+					}
+				}
+				if _, e = tx.ExecContext(ctx, "update shift_equipment set reserved_quantity=0 where shift_id=$1", id); e != nil {
+					return nil, e
+				}
 				if _, e = tx.ExecContext(ctx, "update courier_shifts set status='closed',actual_end_at=now() where id=$1", id); e != nil {
 					return nil, e
 				}
@@ -152,7 +239,7 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 			} else if !field {
 				return nil, models.Conflict
 			}
-			rows, e := tx.QueryContext(ctx, "update shift_equipment set returned_quantity=issued_quantity-used_quantity,reserved_quantity=0 where shift_id=$1 and issued_quantity>used_quantity+returned_quantity returning equipment_id,returned_quantity", id)
+			rows, e := tx.QueryContext(ctx, "select equipment_id,issued_quantity-used_quantity-returned_quantity from shift_equipment where shift_id=$1 and issued_quantity>used_quantity+returned_quantity", id)
 			if e != nil {
 				return nil, e
 			}
@@ -169,19 +256,16 @@ func (r Resources) Warehouse(ctx context.Context, x models.Operation) (json.RawM
 			if e = rows.Err(); e != nil {
 				return nil, e
 			}
-			for item, n := range returns {
-				var tracked bool
-				if e = tx.QueryRowContext(ctx, "select exists(select from movements where shift_id=$1 and equipment_id=$2 and reason='Выдача')", id, item).Scan(&tracked); e != nil {
-					return nil, e
-				}
-				if tracked {
-					if e = moveStock(ctx, tx, x.Branch, item, id, n, "Возврат"); e != nil {
-						return nil, e
-					}
-				}
-			}
 			if x.Action == "return" && len(returns) == 0 {
 				return nil, models.Conflict
+			}
+			for item, n := range returns {
+				if e = stockReturn(ctx, tx, x.Branch, id, item, n); e != nil {
+					return nil, e
+				}
+				if _, e = tx.ExecContext(ctx, "update shift_equipment set returned_quantity=returned_quantity+$3 where shift_id=$1 and equipment_id=$2", id, item, n); e != nil {
+					return nil, e
+				}
 			}
 		default:
 			return nil, models.Invalid

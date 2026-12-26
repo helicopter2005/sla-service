@@ -142,5 +142,11 @@ for a in ('access','employees','activity','plan'):
 book=spec['paths']['/v1/book']['post']
 book['responses']['200']['content']['application/json']['schema']['properties']['code']=dict(type='string',format='uuid')
 props['details']=dict(type='object',properties={k:dict(type='string') for k in ('Apartment','Floor','Entrance','Intercom','Note')})
-spec['paths']['/v1/warehouse']['post']['requestBody']['content']['application/json']['schema']['properties'].update(action=dict(type='string',enum=['adjust','close','return']),delta=dict(type='integer'),shift=schema(uid),equipment=schema(uid))
+spec['paths']['/v1/warehouse']['post']['requestBody']['content']['application/json']['schema']['properties'].update(action=dict(type='string',enum=['adjust','close','return','exchange']),delta=dict(type='integer'),shift=schema(uid),equipment=schema(uid))
+wh=spec['paths']['/v1/warehouse']['post']
+wh['description']='Склад отделения. adjust проводит приход или списание. exchange меняет комплект активной смены атомарно. Укажите shift, kitRevision из resources и deltas с UUID позиций. Положительное число выдаёт со склада, отрицательное принимает обратно. close закрывает смену. cancelExpired явно отменяет просроченные подтверждённые визиты без выезда. return принимает остаток после закрытия смены на адресе.'
+wh['requestBody']['content']['application/json']['schema']['properties'].update(
+ kitRevision=dict(type='integer',minimum=0),
+ deltas=dict(type='object',additionalProperties=dict(type='integer')),
+ cancelExpired=dict(type='boolean'))
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

@@ -18,6 +18,9 @@ type Row = {
   employee?: string;
   address?: string;
   finish_on_site?: boolean;
+  pending?: number;
+  expired?: number;
+  kit_revision?: number;
   branch?: string;
   minutes?: number;
   is_consumable?: boolean;
@@ -45,6 +48,7 @@ type Data = Catalog & {
     engineers: Row[];
     shifts: Row[];
     stock: Stock[];
+    inventory?: { branch: string; equipment: string; free: number }[];
     engineerSkills: { courier_id: string; skill_id: string }[] | null;
     serviceSkills: { service_id: string; skill_id: string }[] | null;
     requirements:
@@ -298,6 +302,10 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         );
   const who = (id?: string) =>
     lists.engineer.find((x) => x.id === id)?.name || "Инженер";
+  const available = (id: string) =>
+    r.inventory?.find((x) => x.branch === branch && x.equipment === id)?.free ??
+    0;
+  const exchange = tab === "shift" && draft?.status === "active";
   const stock = (r.stock || []).filter((x) => x.shift_id === draft?.id);
   const issueShort = stock.some(
     (x) => (x.available_to_issue ?? 0) < x.reserved_quantity,
@@ -317,6 +325,24 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     const form = new FormData(f),
       values: Record<string, unknown> = {},
       equipment: Record<string, number> = {};
+    if (exchange) {
+      const deltas = Object.fromEntries(
+        [...form.entries()]
+          .filter(([k, v]) => k.startsWith("delta-") && Number(v) !== 0)
+          .map(([k, v]) => [k.slice(6), Number(v)]),
+      );
+      if (!Object.keys(deltas).length) {
+        warn("Укажите хотя бы одну выдачу или сдачу.");
+        return;
+      }
+      return change("warehouse", {
+        action: "exchange",
+        branch,
+        shift: draft?.id,
+        kitRevision: draft?.kit_revision,
+        deltas,
+      });
+    }
     for (const [k, v] of form.entries()) {
       if (!v || k === "skills") continue;
       if (k.startsWith("qty-")) {
@@ -366,6 +392,15 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       }
     }
     if (draft?.id) {
+      if (tab === "shift") {
+        if (Date.parse(String(values.start)) === Date.parse(draft.start_at!))
+          delete values.start;
+        if (Date.parse(String(values.end)) === Date.parse(draft.end_at!))
+          delete values.end;
+        if (values.minutes === draft.preparation_minutes) delete values.minutes;
+        if (values.finishOnSite === Boolean(draft.finish_on_site))
+          delete values.finishOnSite;
+      }
       if (values.employee === draft.employee) delete values.employee;
       const ids = form.getAll("skills").map(String);
       if (
@@ -761,28 +796,71 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                       Принять остаток
                     </button>
                   )}
-                {tab === "shift" && x.status === "active" && (
-                  <button
-                    onClick={() => {
-                      if (
-                        confirm(
-                          x.finish_on_site
-                            ? "Завершить смену без возврата оборудования?"
-                            : "Все работы завершены и остаток комплекта сдан?",
-                        )
-                      )
-                        change("warehouse", {
-                          action: "close",
-                          branch,
-                          shift: x.id,
-                        });
-                    }}
-                  >
-                    {x.finish_on_site
-                      ? "Закрыть без возврата"
-                      : "Принять остаток и закрыть"}
-                  </button>
-                )}
+                {tab === "shift" &&
+                  x.status === "active" &&
+                  (() => {
+                    const pending = x.pending ?? 0,
+                      expired = x.expired ?? 0;
+                    const held = (r.stock || []).some(
+                      (k) =>
+                        k.shift_id === x.id &&
+                        k.issued_quantity >
+                          k.returned_quantity + k.used_quantity,
+                    );
+                    const blocked = pending > expired;
+                    return (
+                      <>
+                        <button
+                          onClick={() => {
+                            warn("");
+                            give(false);
+                            edit(x);
+                          }}
+                        >
+                          Довыдать или принять оборудование
+                        </button>
+                        <button
+                          disabled={blocked}
+                          onClick={() => {
+                            const question = expired
+                              ? "Отменить просроченные визиты без выезда и закрыть смену?" +
+                                (held && !x.finish_on_site ? " Подтвердите, что остаток уже сдан." : "")
+                              : held && !x.finish_on_site
+                                ? "Подтвердите фактическую сдачу остатка и закройте смену."
+                                : "Закрыть смену?";
+                            if (confirm(question))
+                              change("warehouse", {
+                                action: "close",
+                                branch,
+                                shift: x.id,
+                                cancelExpired: expired > 0,
+                              });
+                          }}
+                        >
+                          {expired && !blocked
+                            ? "Отменить просроченные и закрыть"
+                            : !held
+                              ? "Закрыть смену"
+                              : x.finish_on_site
+                                ? "Закрыть без возврата"
+                                : "Принять остаток и закрыть"}
+                        </button>
+                        {blocked && (
+                          <small className="kitSummary">
+                            Незавершённых визитов: {pending}. Завершите начатые
+                            работы или перенесите либо отмените будущие записи в
+                            плане смен.
+                          </small>
+                        )}
+                        {!blocked && expired > 0 && (
+                          <small className="kitSummary">
+                            Просрочено без отметки о выезде: {expired}. Закрытие
+                            отменит эти записи после подтверждения.
+                          </small>
+                        )}
+                      </>
+                    );
+                  })()}
                 {tab === "shift" && x.status === "planned" && (
                   <button
                     onClick={() => {
@@ -835,27 +913,60 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
               </div>
             )}
             <h2>
-              {issue
-                ? stock.length
-                  ? "Выдача комплекта"
-                  : "Запуск без комплекта"
-                : kinds[tab]}
+              {exchange
+                ? "Обмен комплекта на складе"
+                : issue
+                  ? stock.length
+                    ? "Выдача комплекта"
+                    : "Запуск без комплекта"
+                  : kinds[tab]}
             </h2>
             {tab === "engineer" && (
               <p>{data.branches.find((b) => b.id === branch)?.name}</p>
             )}
-            {issue ? (
+            {exchange ? (
+              <>
+                <p>
+                  Проводите операцию, когда инженер в отделении. Введите
+                  положительное число для довыдачи и отрицательное для сдачи.
+                  Зарезервированное под визиты остаётся у инженера.
+                </p>
+                {lists.equipment.map((item) => {
+                  const k = stock.find((x) => x.equipment_id === item.id);
+                  const held = k
+                    ? k.issued_quantity - k.used_quantity - k.returned_quantity
+                    : 0;
+                  const free = Math.max(0, held - (k?.reserved_quantity ?? 0));
+                  return (
+                    <label key={item.id}>
+                      {item.name} · склад свободно {available(item.id)} · на
+                      руках {held} · можно сдать {free}
+                      <input
+                        type="number"
+                        step={1}
+                        min={-free}
+                        max={Math.min(1000000, available(item.id))}
+                        defaultValue={0}
+                        name={"delta-" + item.id}
+                        aria-label={"Изменение " + item.name}
+                      />
+                    </label>
+                  );
+                })}
+              </>
+            ) : issue ? (
               <>
                 {stock.length > 0 ? (
                   <p>
-                    Выдача запускает смену. Доступное количество учитывает склад и
-                    резервы других смен.
+                    Выдача запускает смену. Доступное количество учитывает склад
+                    и резервы других смен.
                   </p>
                 ) : (
                   <p className="notice">
-                    Комплект смены пуст. Если нужно выдать оборудование, вернитесь
-                    в список смен, нажмите «Изменить» и укажите позиции и количество.
-                    При запуске без комплекта остатки склада сохранятся.
+                    Комплект смены пуст. Если нужно выдать оборудование,
+                    вернитесь в список смен, нажмите «Изменить» и укажите
+                    позиции и количество. При запуске без комплекта остатки
+                    склада сохранятся.
                   </p>
                 )}
                 {issueShort && (
@@ -1073,7 +1184,13 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 className="primary"
                 disabled={busy || (issue && issueShort)}
               >
-                {issue ? (stock.length ? "Выдать" : "Запустить смену") : "Сохранить"}
+                {exchange
+                  ? "Провести обмен"
+                  : issue
+                    ? stock.length
+                      ? "Выдать"
+                      : "Запустить смену"
+                    : "Сохранить"}
               </button>
             </div>
           </form>

@@ -17,7 +17,14 @@ func (r Resources) Catalog(ctx context.Context, admin bool) (json.RawMessage, er
  'skills',(select json_agg(k) from skills k),
  'equipment',(select json_agg(e) from equipment e),
  'engineers',(select json_agg(json_build_object('id',id,'branch',branch_id,'employee',employee_id,'name',full_name)) from couriers),
- 'shifts',(select json_agg(s) from courier_shifts s),
+ 'shifts',(select json_agg(to_jsonb(s)||jsonb_build_object('pending',counts.pending,'expired',counts.expired))
+ from courier_shifts s cross join lateral (
+ select count(*) filter(where o.status<>'completed') pending,
+ count(*) filter(where o.status='confirmed' and o.time_window_end<=now()) expired
+ from courier_plans p join plan_items pi on pi.plan_id=p.id join orders o on o.id=pi.order_id where p.shift_id=s.id
+ ) counts),
+ 'inventory',(select json_agg(jsonb_build_object('branch',i.branch_id,'equipment',i.equipment_id,
+ 'free',greatest(0,i.quantity-reserved_stock(i.branch_id,i.equipment_id)))) from inventory i),
  'stock',(select json_agg(to_jsonb(k)||jsonb_build_object('available_to_issue',case when s.status='planned' then kit_limit(s.branch_id,k.equipment_id,k.shift_id,k.planned_quantity) else null end)) from shift_equipment k join courier_shifts s on s.id=k.shift_id),
  'engineerSkills',(select json_agg(s) from courier_skills s),
  'serviceSkills',(select json_agg(s) from service_required_skills s),

@@ -23,9 +23,9 @@ def stock(**args):
     return next(i for i in api("warehouse",dict(branch=central,**args))["items"] if i["id"]==item)
 now=datetime.now(timezone(timedelta(hours=5)))
 day=(now+timedelta(days=1)).replace(hour=9,minute=0,second=0,microsecond=0)
-def shift(b,start):
+def shift(b,start,field=True):
     engineer=create("engineer",name=str(uuid4()),branch=b,skills=[skill])
-    return create("shift",branch=b,engineer=engineer,start=start.isoformat(),end=(start+timedelta(hours=6)).isoformat(),finishOnSite=True,equipment={item:2})
+    return create("shift",branch=b,engineer=engineer,start=start.isoformat(),end=(start+timedelta(hours=6)).isoformat(),finishOnSite=field,equipment={item:2})
 other=shift(east,day)
 api("warehouse",dict(branch=east,action="adjust",equipment=item,delta=2))
 for a,b in [(address,central),("Широтная улица, 100",east),("улица Газовиков, 20",north)]:
@@ -36,6 +36,9 @@ assert not api("windows",q,"")["windows"]
 assert stock(action="adjust",equipment=item,delta=1)["quantity"]==1
 window=api("windows",q,"")["windows"][0]
 receipt=api("book",dict(q,window=window,name="Тест",contact="+79991234567",key=str(uuid4())),"")
+assert stock()["reserved"]==1
+api("edit",dict(kind="shift",id=sid,changes=dict(equipment={})),status=409)
+api("edit",dict(kind="shift",id=sid,changes=dict(equipment={item:3})))
 assert stock()["reserved"]==1
 assert not api("windows",q,"")["windows"]
 api("warehouse",dict(branch=central,action="adjust",equipment=item,delta=-1),status=409)
@@ -57,3 +60,29 @@ assert stock()["quantity"]==0
 assert stock(action="return",shift=active)["quantity"]==1
 api("warehouse",dict(branch=central,action="return",shift=active),status=409)
 print("Zones, stock, reservations, field closure and later return OK")
+
+# A depot visit exchanges multiple pieces without closing the shift.
+active=shift(central,now-timedelta(minutes=40),field=False)
+api("issue",dict(shift=active,quantities={item:0}))
+tool=create("equipment",name=str(uuid4()),consumable=False)
+api("warehouse",dict(branch=central,action="adjust",equipment=tool,delta=2))
+def exchange(revision,deltas,status=200):
+    return api("warehouse",dict(branch=central,action="exchange",shift=active,kitRevision=revision,deltas=deltas),status=status)
+exchange(0,{item:1,tool:2})
+exchange(0,{item:1},409)
+exchange(1,{item:-1,tool:3},409)
+assert stock()["quantity"]==0 and stock()["held"]==1
+exchange(1,{tool:-1})
+window=api("windows",q,"")["windows"][0]
+receipt=api("book",dict(q,window=window,name="Тест",contact="+79991234567",key=str(uuid4())),"")
+exchange(2,{item:-1},409)
+api("warehouse",dict(branch=central,action="close",shift=active,cancelExpired=True),status=409)
+from check import sql
+sql("dispatch_db",f"update orders set time_window_start=now()-interval '31 minutes',time_window_end=now()-interval '1 minute' where id='{receipt['order']}'")
+api("warehouse",dict(branch=central,action="close",shift=active),status=409)
+assert stock(action="close",shift=active,cancelExpired=True)["held"]==0
+assert stock()["quantity"]==1
+assert api("manage",dict(order=receipt["order"],code=receipt["code"]),"")["Status"]=="cancelled"
+tools=api("warehouse",dict(branch=central))["items"]
+assert next(x["quantity"] for x in tools if x["id"]==tool)==2
+print("Depot exchange, rollback, reserved kit, expired closure and partial return OK")

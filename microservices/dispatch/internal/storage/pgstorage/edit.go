@@ -47,7 +47,7 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		if (in.Kind != "service" && in.Kind != "shift") || json.Unmarshal(v, &stock) != nil || stock == nil {
 			return models.Invalid
 		}
-		structural = true
+		structural = in.Kind != "shift"
 	}
 	for field, value := range in.Changes {
 		if field == "skills" || field == "equipment" {
@@ -160,10 +160,24 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 	if stock != nil {
 		del, add := "delete from service_equipment where service_id=$1", "insert into service_equipment values($1,$2,$3)"
 		if in.Kind == "shift" {
-			del, add = "delete from shift_equipment where shift_id=$1", "insert into shift_equipment values($1,$2,0,0,0,0,$3)"
+			var mismatch bool
+			if e = tx.QueryRowContext(ctx, `select exists(select from shift_equipment where shift_id=$1
+            and reserved_quantity>coalesce(($2::jsonb->>equipment_id::text)::int,0))`, in.ID, string(in.Changes["equipment"])).Scan(&mismatch); e != nil {
+				return e
+			}
+			if mismatch {
+				return models.Conflict
+			}
+			if _, e = tx.ExecContext(ctx, `delete from shift_equipment where shift_id=$1 and not ($2::jsonb ? equipment_id::text)`, in.ID, string(in.Changes["equipment"])); e != nil {
+				return e
+			}
+			del = ""
+			add = "insert into shift_equipment values($1,$2,0,0,0,0,$3) on conflict(shift_id,equipment_id) do update set planned_quantity=excluded.planned_quantity"
 		}
-		if _, e = tx.ExecContext(ctx, del, in.ID); e != nil {
-			return e
+		if del != "" {
+			if _, e = tx.ExecContext(ctx, del, in.ID); e != nil {
+				return e
+			}
 		}
 		for id, n := range stock {
 			if n < 1 || n > 2147483647 {

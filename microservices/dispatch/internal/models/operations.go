@@ -30,6 +30,9 @@ func (d Details) Valid() bool {
 }
 
 type Operation struct {
+	Deltas                                                       map[string]int
+	KitRevision                                                  *int64
+	CancelExpired                                                bool
 	Order, Code, Action, Branch, Shift, Equipment, Name, Contact string
 	Until                                                        *time.Time
 	Details                                                      Details

@@ -5772,7 +5772,7 @@
             "employee": []
           }
         ],
-        "description": "Права dispatcher. Владелец данных Dispatch. Идентификаторы заявок выдаёт Dispatch, eventId создаёт Android. Время RFC3339, расстояния в метрах, длительности в секундах. Повтор чтения допустим. Для записи сохранять тот же ключ события.",
+        "description": "Склад отделения. adjust проводит приход или списание. exchange меняет комплект активной смены атомарно. Укажите shift, kitRevision из resources и deltas с UUID позиций. Положительное число выдаёт со склада, отрицательное принимает обратно. close закрывает смену. cancelExpired явно отменяет просроченные подтверждённые визиты без выезда. return принимает остаток после закрытия смены на адресе.",
         "responses": {
           "400": {
             "description": "Bad Request",
@@ -5976,7 +5976,8 @@
                     "enum": [
                       "adjust",
                       "close",
-                      "return"
+                      "return",
+                      "exchange"
                     ]
                   },
                   "delta": {
@@ -5987,6 +5988,19 @@
                   },
                   "equipment": {
                     "type": "string"
+                  },
+                  "kitRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "deltas": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  },
+                  "cancelExpired": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

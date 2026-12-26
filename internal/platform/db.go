@@ -19,7 +19,7 @@ func Open(name string) *sql.DB {
 	}
 	steps := []string{"001"}
 	if name == "dispatch" {
-		steps = append(steps, "002", "003", "004", "005", "006", "007", "008", "009", "010")
+		steps = append(steps, "002", "003", "004", "005", "006", "007", "008", "009", "010", "011")
 	}
 	if name == "tracking" {
 		steps = append(steps, "002")

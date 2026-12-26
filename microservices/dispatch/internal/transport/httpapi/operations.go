@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sla/internal/platform"
 	"sla/microservices/dispatch/internal/models"
@@ -57,11 +58,36 @@ func operations(mux *http.ServeMux, svc dispatch.Service) {
 			}
 			x.Actor = platform.Employee(ctx).ID
 			if action == "warehouse" {
-				if !uuid.MatchString(x.Branch) || x.Action == "adjust" && (!uuid.MatchString(x.Equipment) || x.Delta == 0 || x.Delta < -1000000 || x.Delta > 1000000) || (x.Action == "close" || x.Action == "return") && !uuid.MatchString(x.Shift) {
+				if !uuid.MatchString(x.Branch) || x.Action == "adjust" && (!uuid.MatchString(x.Equipment) || x.Delta == 0 || x.Delta < -1000000 || x.Delta > 1000000) || (x.Action == "close" || x.Action == "return" || x.Action == "exchange") && !uuid.MatchString(x.Shift) {
 					fail(400)
 					return
 				}
-				respond(svc.Resources.Warehouse(ctx, x))
+				if x.Action == "exchange" {
+					if x.KitRevision == nil || *x.KitRevision < 0 || len(x.Deltas) == 0 {
+						fail(400)
+						return
+					}
+					for item, delta := range x.Deltas {
+						if !uuid.MatchString(item) || delta == 0 || delta < -1000000 || delta > 1000000 {
+							fail(400)
+							return
+						}
+					}
+				}
+				out, err := svc.Resources.Warehouse(ctx, x)
+				if errors.Is(err, models.Conflict) {
+					message := "Проверьте свободный складской остаток и резервы."
+					if x.Action == "close" {
+						message = "У смены остались незавершённые визиты. Обновите список смен и проверьте заявки."
+					}
+					if x.Action == "exchange" {
+						message = "Комплект изменился или количества превышают свободный остаток. Обновите смену и проверьте резерв."
+					}
+					w.WriteHeader(409)
+					json.NewEncoder(w).Encode(map[string]string{"error": "Conflict", "conflict": message})
+					return
+				}
+				respond(out, err)
 				return
 			}
 			if !uuid.MatchString(x.Order) || action == "manage" && !uuid.MatchString(x.Code) {
