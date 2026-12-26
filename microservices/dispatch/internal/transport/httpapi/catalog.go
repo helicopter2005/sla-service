@@ -13,6 +13,42 @@ import (
 )
 
 func catalog(mux *http.ServeMux, svc dispatch.Service) {
+	platform.Handle(mux, "service-zones", "admin", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+		var input struct{ Address string }
+		if !decode(r, &input) {
+			fail(400)
+			return
+		}
+		if os.Getenv("GRAPH") != "tyumen" {
+			json.NewEncoder(w).Encode(map[string]any{"sites": []string{}})
+			return
+		}
+		ctx := r.Context()
+		sites, err := svc.Resources.ZoneSites(ctx)
+		if err != nil {
+			fail(503)
+			return
+		}
+		result := map[string]any{"sites": sites}
+		if input.Address != "" {
+			point, err := dispatch.Resolve(ctx, input.Address)
+			if errors.Is(err, models.Invalid) {
+				fail(400)
+				return
+			}
+			if err != nil {
+				fail(503)
+				return
+			}
+			branch, err := svc.Resources.Nearest(ctx, point, "")
+			if err != nil {
+				fail(503)
+				return
+			}
+			result["match"] = map[string]any{"branch": branch, "latitude": point.Latitude, "longitude": point.Longitude}
+		}
+		json.NewEncoder(w).Encode(result)
+	})
 	for path, role := range map[string]string{"catalog": "", "resources": "admin|dispatcher"} {
 		platform.Handle(mux, path, role, func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 			out, e := svc.Resources.Catalog(r.Context(), role != "")

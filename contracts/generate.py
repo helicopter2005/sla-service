@@ -149,4 +149,11 @@ wh['requestBody']['content']['application/json']['schema']['properties'].update(
  kitRevision=dict(type='integer',minimum=0),
  deltas=dict(type='object',additionalProperties=dict(type='integer')),
  cancelExpired=dict(type='boolean'))
+op(3,1,'service-zones',dict(address='улица Республики, 12'),
+   dict(sites=[dict(id=uid,name='Центральное отделение',latitude=57.1522,longitude=65.5272)],
+        match=dict(branch=uid,latitude=57.1522,longitude=65.5272)), 'admin')
+zones=spec['paths']['/v1/service-zones']['post']
+zones['description']='Карта Тюмени. Запрос {} возвращает исходные точки зон. При передаче точного адреса из suggest сервер также определяет отделение и координаты дома.'
+del zones['requestBody']['content']['application/json']['schema']['required']
+zones['responses']['200']['content']['application/json']['schema']['required']=['sites']
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

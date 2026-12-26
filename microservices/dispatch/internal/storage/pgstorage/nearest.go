@@ -3,6 +3,7 @@ package pgstorage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"os"
 	"sla/microservices/dispatch/internal/models"
@@ -25,4 +26,13 @@ func (r Resources) Nearest(ctx context.Context, p models.Point, service string) 
 		return "", nil
 	}
 	return id, e
+}
+
+func (r Resources) ZoneSites(ctx context.Context) (json.RawMessage, error) {
+	var sites json.RawMessage
+	err := r.DB.QueryRowContext(ctx, `
+ select coalesce(json_agg(json_build_object('id',s.id,'name',b.name,'latitude',s.latitude,'longitude',s.longitude) order by s.id),'[]')
+ from tyumen_zone_sites() s join branches b on b.id=s.id
+ `).Scan(&sites)
+	return sites, err
 }

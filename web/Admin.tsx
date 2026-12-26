@@ -1,7 +1,7 @@
 import Address from "./Address";
 import { Settings, Warehouse } from "./Controls";
 import { signOut, sso } from "./access";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { LogOut, RefreshCw, Plus, Lock } from "lucide-react";
 import {
   clock,
@@ -12,6 +12,7 @@ import {
   type Route,
   type Catalog,
 } from "./api";
+const ServiceZones = lazy(() => import("./ServiceZones"));
 type Row = {
   id: string;
   name: string;
@@ -193,6 +194,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [note, say] = useState("");
+  const [zoneMapOpen, showZoneMap] = useState(false);
   const [query, search] = useState("");
   const [people, users] = useState<{ ID: string; Username: string }[]>([]);
   useEffect(() => {
@@ -799,6 +801,20 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                 Добавить
               </button>
             </div>
+            {tab === "branch" && !op && (
+              <details
+                className="report"
+                open={zoneMapOpen}
+                onToggle={(e) => showZoneMap(e.currentTarget.open)}
+              >
+                <summary>Карта зон обслуживания</summary>
+                {zoneMapOpen && (
+                  <Suspense fallback={<p>Загрузка карты…</p>}>
+                    <ServiceZones auth={auth} />
+                  </Suspense>
+                )}
+              </details>
+            )}
             {tab === "shift" && !visible.length && (
               <p>На выбранную дату смен нет.</p>
             )}

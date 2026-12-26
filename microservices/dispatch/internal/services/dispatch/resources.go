@@ -16,6 +16,7 @@ type Resources interface {
 	Activity(context.Context) (json.RawMessage, error)
 	Report(context.Context, string, string, string) (json.RawMessage, error)
 	Trip(context.Context, trip.Query) (trip.State, error)
+	ZoneSites(context.Context) (json.RawMessage, error)
 	Nearest(context.Context, models.Point, string) (string, error)
 	Plan(context.Context, string) (json.RawMessage, error)
 	Transition(context.Context, string, models.Event) (bool, error)

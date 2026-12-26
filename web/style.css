@@ -1408,3 +1408,35 @@ nav a.staff {
 .shiftDates .notice {
   overflow-wrap: anywhere;
 }
+
+.zoneCanvas {
+  height: clamp(320px, 52vh, 570px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.zoneLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 14px 0;
+  color: #183748;
+}
+.zoneLegend span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.zoneLegend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.zoneActions {
+  margin: 8px 0 12px;
+}
+.zoneActions p {
+  margin: 0;
+}
+.serviceZones a {
+  color: #086554;
+}

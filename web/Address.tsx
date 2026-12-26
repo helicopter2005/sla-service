@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { post } from "./api";
 
 type Reply = { addresses: string[]; source: string };
@@ -11,6 +11,7 @@ export default function Address({
   value: string;
   choose: (v: string, city: boolean) => void;
 }) {
+  const optionsId = useId();
   const [text, set] = useState(value),
     [items, show] = useState<string[]>([]),
     [hint, say] = useState(""),
@@ -56,8 +57,10 @@ export default function Address({
           role="combobox"
           aria-expanded={items.length > 0}
           aria-autocomplete="list"
-          aria-controls="houses"
-          aria-activedescendant={cursor >= 0 ? "house" + cursor : undefined}
+          aria-controls={optionsId}
+          aria-activedescendant={
+            cursor >= 0 ? optionsId + "-" + cursor : undefined
+          }
           autoComplete="off"
           placeholder="Например, Республики 12"
           maxLength={110}
@@ -98,7 +101,7 @@ export default function Address({
       </small>
       <div
         role="listbox"
-        id="houses"
+        id={optionsId}
         aria-label="Подходящие адреса"
         hidden={!items.length}
       >
@@ -107,7 +110,7 @@ export default function Address({
             type="button"
             role="option"
             aria-selected={cursor === i}
-            id={"house" + i}
+            id={optionsId + "-" + i}
             key={a}
             onClick={() => pick(a)}
           >
