@@ -3540,7 +3540,9 @@
                     }
                   },
                   "branch": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Для инженера обязательный UUID действующего отделения."
                   },
                   "engineer": {
                     "type": "string"
@@ -3571,6 +3573,32 @@
                     "type": "string",
                     "format": "uuid",
                     "description": "UUID сотрудника Auth для инженера"
+                  },
+                  "account": {
+                    "type": "object",
+                    "description": "Создать и привязать аккаунт инженера в Keycloak. Для kind=engineer, без employee. Пароль временный.",
+                    "required": [
+                      "username",
+                      "email",
+                      "password"
+                    ],
+                    "properties": {
+                      "username": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 64
+                      },
+                      "email": {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      "password": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 12,
+                        "maxLength": 128
+                      }
+                    }
                   }
                 },
                 "required": [

@@ -195,6 +195,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     [error, warn] = useState(""),
     [note, say] = useState("");
   const [zoneMapOpen, showZoneMap] = useState(false);
+  const [newAccount, chooseAccount] = useState(true);
   const [query, search] = useState("");
   const [people, users] = useState<{ ID: string; Username: string }[]>([]);
   useEffect(() => {
@@ -250,12 +251,18 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       run(() => load());
     }
   }, [branch, date, op ? tab : null]);
-  async function change(path: string, body: unknown, savedDay?: string) {
+  async function change(
+    path: string,
+    body: unknown,
+    savedDay?: string,
+    savedBranch?: string,
+  ) {
     await run(async () => {
       await post(path, body, auth);
       edit(undefined);
       await load();
       if (savedDay) setDate(savedDay);
+      if (savedBranch) choose(savedBranch);
       say("Изменения сохранены");
     });
   }
@@ -424,7 +431,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
       });
     }
     for (const [k, v] of form.entries()) {
-      if (!v || k === "skills") continue;
+      if (!v || k === "skills" || k.startsWith("account-")) continue;
       if (k.startsWith("qty-")) {
         if (issue || Number(v) > 0) equipment[k.slice(4)] = Number(v);
         continue;
@@ -434,6 +441,13 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         : ["start", "end"].includes(k)
           ? v + ":00+05:00"
           : v;
+    }
+    if (tab === "engineer" && sso && !draft?.id && newAccount) {
+      values.account = {
+        username: form.get("account-username"),
+        email: form.get("account-email"),
+        password: form.get("account-password"),
+      };
     }
     if (tab === "branch" && (!draft?.id || address !== undefined)) {
       if (!address) {
@@ -447,6 +461,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
     if (issue)
       return change("issue", { shift: draft?.id, quantities: equipment });
     if (tab === "equipment") values.consumable = form.has("consumable");
+    const savedBranch = tab === "engineer" ? String(values.branch) : undefined;
     const savedDay =
       tab === "shift" ? String(values.start).slice(0, 10) : undefined;
     if (tab === "shift") {
@@ -500,6 +515,8 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
           delete values.finishOnSite;
       }
       if (values.employee === draft.employee) delete values.employee;
+      if (tab === "engineer" && values.branch === draft.branch)
+        delete values.branch;
       const ids = form.getAll("skills").map(String);
       if (
         (tab === "engineer" || tab === "service") &&
@@ -519,6 +536,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         "edit",
         { kind: tab, id: draft.id, changes: values },
         savedDay,
+        savedBranch,
       );
     }
     if (tab === "shift" && Number(values.days) > 1) {
@@ -560,9 +578,10 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
         kind: tab,
         skills: form.getAll("skills"),
         equipment,
-        ...(["engineer", "shift"].includes(tab) ? { branch } : {}),
+        ...(tab === "shift" ? { branch } : {}),
       },
       savedDay,
+      savedBranch,
     );
   }
   return (
@@ -794,6 +813,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                   give(false);
                   search("");
                   locate(undefined);
+                  chooseAccount(true);
                   edit({});
                 }}
               >
@@ -1050,9 +1070,7 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     : "Запуск без комплекта"
                   : kinds[tab]}
             </h2>
-            {tab === "engineer" && (
-              <p>{data.branches.find((b) => b.id === branch)?.name}</p>
-            )}
+
             {exchange ? (
               <>
                 <p>
@@ -1170,10 +1188,86 @@ export default function Admin({ operations: op }: { operations?: Operations }) {
                     Расходный материал
                   </label>
                 )}
-                {tab === "engineer" && sso && (
+                {tab === "engineer" && (
+                  <label>
+                    Отделение инженера
+                    <select
+                      name="branch"
+                      aria-label="Отделение инженера"
+                      required
+                      defaultValue={draft.branch || branch}
+                    >
+                      {data.branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {tab === "engineer" && sso && !draft.id && (
+                  <label>
+                    Как создать учётную запись
+                    <select
+                      value={newAccount ? "new" : "existing"}
+                      onChange={(e) => chooseAccount(e.target.value === "new")}
+                    >
+                      <option value="new">Создать аккаунт Keycloak</option>
+                      <option value="existing">
+                        Привязать существующий аккаунт
+                      </option>
+                    </select>
+                  </label>
+                )}
+                {tab === "engineer" && sso && !draft.id && newAccount && (
+                  <>
+                    <p className="notice">
+                      Укажите фамилию и имя в поле выше. Роль инженера
+                      назначится автоматически. При первом входе инженер сменит
+                      временный пароль.
+                    </p>
+                    <label>
+                      Логин Keycloak
+                      <input
+                        name="account-username"
+                        required
+                        autoComplete="off"
+                        minLength={3}
+                        maxLength={64}
+                        pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,63}"
+                      />
+                    </label>
+                    <label>
+                      Email
+                      <input
+                        name="account-email"
+                        required
+                        type="email"
+                        autoComplete="off"
+                        maxLength={254}
+                      />
+                    </label>
+                    <label>
+                      Временный пароль
+                      <input
+                        name="account-password"
+                        required
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={12}
+                        maxLength={128}
+                      />
+                    </label>
+                  </>
+                )}
+                {tab === "engineer" && sso && (draft.id || !newAccount) && (
                   <label>
                     Учётная запись инженера
-                    <select name="employee" defaultValue={draft.employee || ""}>
+                    <select
+                      name="employee"
+                      required={!draft.id}
+                      defaultValue={draft.employee || ""}
+                    >
                       <option value="">Не выбрана</option>
                       {people.map((p) => (
                         <option key={p.ID} value={p.ID}>

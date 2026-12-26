@@ -2,6 +2,7 @@ package pgstorage
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -62,8 +63,16 @@ func (r Resources) create(ctx context.Context, c models.Catalog) (string, error)
 	case "service":
 		e = insert("insert into services values(gen_random_uuid(),$1,null,$2,true)", c.Name, c.Minutes)
 	case "engineer":
-		e = insert("insert into couriers values(gen_random_uuid(),$1,$2,'',true,now(),nullif($3,'')::uuid)", c.Branch, c.Name, c.Employee)
+		e = insert(`insert into couriers(id,branch_id,full_name,phone,is_active,created_at,employee_id)
+  select gen_random_uuid(),id,$2,'',true,now(),nullif($3,'')::uuid from branches where id=$1 and is_active`, c.Branch, c.Name, c.Employee)
+		if errors.Is(e, sql.ErrNoRows) {
+			return "", models.Invalid
+		}
 	case "shift":
+		// Match the lock order used when changing an engineer's department.
+		if _, e = tx.ExecContext(ctx, "lock table courier_shifts in row share mode"); e != nil {
+			return "", e
+		}
 		var branch string
 		if e = tx.QueryRowContext(ctx, "select branch_id from couriers where id=$1 for update", c.Engineer).Scan(&branch); e != nil || branch != c.Branch {
 			return "", models.Invalid

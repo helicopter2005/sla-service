@@ -156,4 +156,9 @@ zones=spec['paths']['/v1/service-zones']['post']
 zones['description']='Карта Тюмени. Запрос {} возвращает исходные точки зон. При передаче точного адреса из suggest сервер также определяет отделение и координаты дома.'
 del zones['requestBody']['content']['application/json']['schema']['required']
 zones['responses']['200']['content']['application/json']['schema']['required']=['sites']
+create_schema=create['requestBody']['content']['application/json']['schema']
+create_schema['properties']['branch'].update(format='uuid',description='Для инженера обязательный UUID действующего отделения.')
+create_schema['properties']['account']=dict(type='object',description='Создать и привязать аккаунт инженера в Keycloak. Для kind=engineer, без employee. Пароль временный.',
+ required=['username','email','password'],properties=dict(username=dict(type='string',minLength=3,maxLength=64),
+ email=dict(type='string',format='email'),password=dict(type='string',writeOnly=True,minLength=12,maxLength=128)))
 Path('contracts/openapi/v1/sla.json').write_text(json.dumps(spec,indent=2,ensure_ascii=False),'utf8')

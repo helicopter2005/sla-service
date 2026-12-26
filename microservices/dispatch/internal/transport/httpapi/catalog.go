@@ -69,6 +69,13 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 			fail(403)
 			return
 		}
+		if in.Kind == "engineer" && in.Changes["branch"] != nil {
+			var branch string
+			if json.Unmarshal(in.Changes["branch"], &branch) != nil || !uuid.MatchString(branch) {
+				fail(400)
+				return
+			}
+		}
 		for k, v := range in.Changes {
 			if k == "name" || k == "address" || k == "start" || k == "end" {
 				var s string
@@ -111,6 +118,11 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 		case models.Invalid:
 			fail(400)
 		case models.Conflict:
+			if in.Kind == "engineer" && in.Changes["branch"] != nil {
+				w.WriteHeader(409)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Conflict", "conflict": "У инженера есть активные или запланированные смены. Освободите его расписание перед переводом."})
+				return
+			}
 			fail(409)
 		case nil:
 			json.NewEncoder(w).Encode(map[string]string{"id": in.ID})
@@ -126,6 +138,10 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 		}
 		if (c.Kind == "shift") != (platform.Employee(r.Context()).Role == "dispatcher") {
 			fail(403)
+			return
+		}
+		if c.Kind == "engineer" && !uuid.MatchString(c.Branch) {
+			fail(400)
 			return
 		}
 		for id, n := range c.Equipment {
@@ -150,8 +166,14 @@ func catalog(mux *http.ServeMux, svc dispatch.Service) {
 			}
 			c.Latitude, c.Longitude = point.Latitude, point.Longitude
 		}
-		id, e := svc.Resources.Create(r.Context(), c)
+		id, e := svc.CreateResource(r.Context(), c, r.Header.Get("Authorization"))
 		switch {
+		case errors.Is(e, dispatch.AccountExists):
+			w.WriteHeader(409)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Conflict", "conflict": "Логин или email уже есть в Keycloak. Выберите готовый аккаунт инженера либо укажите другие данные."})
+		case errors.Is(e, dispatch.AccountForbidden):
+			w.WriteHeader(403)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Forbidden", "conflict": "Keycloak не разрешил создать пользователя или назначить роль engineer. Проверьте права администратора."})
 		case errors.Is(e, models.Invalid):
 			fail(400)
 		case errors.Is(e, models.Conflict):

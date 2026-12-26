@@ -11,7 +11,7 @@ import (
 var editable = map[string]map[string]string{
 	"branch":    {"name": "name", "address": "address", "latitude": "latitude", "longitude": "longitude", "active": "is_active"},
 	"service":   {"name": "name", "minutes": "duration_minutes", "active": "is_active", "description": "description"},
-	"engineer":  {"name": "full_name", "phone": "phone", "employee": "employee_id", "active": "is_active"},
+	"engineer":  {"name": "full_name", "phone": "phone", "branch": "branch_id", "employee": "employee_id", "active": "is_active"},
 	"skill":     {"name": "name", "description": "description"},
 	"equipment": {"name": "name", "description": "description", "consumable": "is_consumable"},
 	"shift":     {"finishOnSite": "finish_on_site", "minutes": "preparation_minutes", "start": "start_at", "end": "end_at"},
@@ -84,6 +84,27 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		var busy bool
 		if err := tx.QueryRowContext(ctx, "select exists(select from courier_shifts where courier_id=$1 and status='active')", in.ID).Scan(&busy); err != nil {
 			return err
+		}
+		if busy {
+			return models.Conflict
+		}
+	}
+	if in.Kind == "engineer" && in.Changes["branch"] != nil {
+		var branch string
+		if json.Unmarshal(in.Changes["branch"], &branch) != nil {
+			return models.Invalid
+		}
+		var allowed, busy bool
+		if err := tx.QueryRowContext(ctx, `
+      select exists(select from branches where id=$2 and is_active),
+       exists(select from courier_shifts s join couriers c on c.id=s.courier_id
+              where c.id=$1 and c.branch_id<>$2 and
+               (s.status='active' or (s.status='planned' and s.end_at>now())))
+    `, in.ID, branch).Scan(&allowed, &busy); err != nil {
+			return err
+		}
+		if !allowed {
+			return models.Invalid
 		}
 		if busy {
 			return models.Conflict
