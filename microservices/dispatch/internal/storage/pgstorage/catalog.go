@@ -11,7 +11,7 @@ import (
 func (r Resources) Catalog(ctx context.Context, admin bool) (json.RawMessage, error) {
 	var out json.RawMessage
 	e := r.DB.QueryRowContext(ctx, `select json_build_object(
- 'branches',(select coalesce(json_agg(json_build_object('id',id,'name',name,'timezone',timezone) order by name),'[]') from branches where is_active),
+ 'policy',(select row_to_json(policy) from scheduling_policy policy),'branches',(select coalesce(json_agg(json_build_object('id',id,'name',name,'timezone',timezone) order by name),'[]') from branches where is_active),
  'services',(select coalesce(json_agg(json_build_object('id',id,'name',name,'minutes',duration_minutes) order by name),'[]') from services where is_active),
  'resources',case when $1::boolean then json_build_object(
  'skills',(select json_agg(k) from skills k),
@@ -38,6 +38,9 @@ func (r Resources) create(ctx context.Context, c models.Catalog) (string, error)
 		return "", e
 	}
 	defer tx.Rollback()
+	if e = audit(ctx, tx); e != nil {
+		return "", e
+	}
 	var id string
 	insert := func(q string, args ...any) error {
 		return tx.QueryRowContext(ctx, q+" returning id", args...).Scan(&id)

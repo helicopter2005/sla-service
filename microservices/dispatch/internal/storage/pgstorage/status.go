@@ -15,7 +15,7 @@ func (r Resources) Plan(ctx context.Context, actor string) (json.RawMessage, err
  'shift',s.id,'status',s.status,'version',coalesce(p.version,0),'start',s.start_at,'end',s.end_at,
  'branch',b.name,'depot',json_build_array(b.longitude,b.latitude),
  'orders',coalesce((select json_agg(json_build_object('order',o.id,'status',o.status,'service',v.name,
- 'address',a.address,'point',json_build_array(a.longitude,a.latitude),'window',o.time_window_start,
+ 'details',o.details,'contact',o.client_phone,'name',o.client_name,'address',a.address,'point',json_build_array(a.longitude,a.latitude),'window',o.time_window_start,
  'end',o.time_window_end,'travelSeconds',i.travel_seconds,'sequence',i.sequence) order by i.sequence)
  from plan_items i join orders o on o.id=i.order_id join order_addresses a on a.order_id=o.id
  join services v on v.id=o.service_id where i.plan_id=p.id),'[]')) order by s.start_at),'[]'))
@@ -29,6 +29,9 @@ func (r Resources) Transition(ctx context.Context, actor string, v models.Event)
 		return false, e
 	}
 	defer tx.Rollback()
+	if e = audit(ctx, tx); e != nil {
+		return false, e
+	}
 	if _, e = tx.ExecContext(ctx, "select pg_advisory_xact_lock(hashtextextended($1,1))", v.EventID); e != nil {
 		return false, e
 	}

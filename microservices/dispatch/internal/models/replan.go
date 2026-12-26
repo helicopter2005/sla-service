@@ -3,6 +3,7 @@ package models
 import "time"
 
 type Change struct {
+	NewDay  string `json:"-"`
 	From    string
 	Version int
 	Branch  string

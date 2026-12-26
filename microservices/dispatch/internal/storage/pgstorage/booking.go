@@ -60,7 +60,7 @@ func shifts(ctx context.Context, db reader, q models.Query, id string) ([]models
 func receipt(ctx context.Context, db reader, key, hash string) (*models.Receipt, error) {
 	var out models.Receipt
 	var saved string
-	e := db.QueryRowContext(ctx, "select id,time_window_start,request_hash,status from orders where booking_key=$1", key).Scan(&out.Order, &out.Window, &saved, &out.Status)
+	e := db.QueryRowContext(ctx, "select id,time_window_start,request_hash,status,access_code from orders where booking_key=$1", key).Scan(&out.Order, &out.Window, &saved, &out.Status, &out.Code)
 	if errors.Is(e, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -101,9 +101,10 @@ func (r Resources) Commit(ctx context.Context, b models.Booking, hash string, c 
 		return nil, models.Conflict
 	}
 	end := c.Start.Add(time.Duration(s.Minutes) * time.Minute)
-	var order, plan string
-	e = tx.QueryRowContext(ctx, `insert into orders(id,service_id,client_name,client_phone,time_window_start,time_window_end,duration_minutes,status,created_at,updated_at,booking_key,request_hash)
- values(gen_random_uuid(),$1,$2,$3,$4,$5,$6,'confirmed',now(),now(),$7,$8) returning id`, b.Service, b.Name, b.Contact, c.Start, end, s.Minutes, b.Key, hash).Scan(&order)
+	var order, plan, code string
+	details, _ := json.Marshal(b.Details)
+	e = tx.QueryRowContext(ctx, `insert into orders(id,service_id,client_name,client_phone,time_window_start,time_window_end,duration_minutes,status,created_at,updated_at,booking_key,request_hash,details)
+ values(gen_random_uuid(),$1,$2,$3,$4,$5,$6,'confirmed',now(),now(),$7,$8,$9) returning id,access_code`, b.Service, b.Name, b.Contact, c.Start, end, s.Minutes, b.Key, hash, details).Scan(&order, &code)
 	if e != nil {
 		return nil, e
 	}
@@ -131,5 +132,5 @@ func (r Resources) Commit(ctx context.Context, b models.Booking, hash string, c 
 	if e = tx.Commit(); e != nil {
 		return nil, e
 	}
-	return &models.Receipt{Order: order, Window: c.Start.UTC(), Status: "confirmed"}, nil
+	return &models.Receipt{Code: code, Order: order, Window: c.Start.UTC(), Status: "confirmed"}, nil
 }

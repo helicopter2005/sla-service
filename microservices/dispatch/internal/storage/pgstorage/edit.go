@@ -27,6 +27,9 @@ func (r Resources) Edit(ctx context.Context, in models.Edit) error {
 		return e
 	}
 	defer tx.Rollback()
+	if e = audit(ctx, tx); e != nil {
+		return e
+	}
 	// Serialize structural edits with booking, shift starts and reallocation.
 	if _, e = tx.ExecContext(ctx, "lock table courier_shifts in exclusive mode"); e != nil {
 		return e

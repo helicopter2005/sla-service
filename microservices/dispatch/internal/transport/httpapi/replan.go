@@ -13,6 +13,10 @@ func planning(mux *http.ServeMux, svc dispatch.Service) {
 	for _, path := range []string{"schedule", "optimize", "cancel", "delay", "assign", "release"} {
 		role := "dispatcher"
 		platform.Handle(mux, path, role, func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+			if !withPolicy(&r, svc) {
+				fail(503)
+				return
+			}
 			var c models.Change
 			if !decode(r, &c) || !uuid.MatchString(c.Branch) {
 				fail(400)

@@ -9,6 +9,11 @@ import (
 )
 
 type Resources interface {
+	Policy(context.Context, *models.Policy) (models.Policy, error)
+	Card(context.Context, models.Operation) (models.Card, error)
+	SaveCard(context.Context, models.Operation) error
+	Warehouse(context.Context, models.Operation) (json.RawMessage, error)
+	Activity(context.Context) (json.RawMessage, error)
 	Report(context.Context, string, string, string) (json.RawMessage, error)
 	Trip(context.Context, trip.Query) (trip.State, error)
 	Nearest(context.Context, models.Point, string) (string, error)

@@ -15,6 +15,9 @@ func (r Resources) Issue(ctx context.Context, in models.Issue) error {
 		return e
 	}
 	defer tx.Rollback()
+	if e = audit(ctx, tx); e != nil {
+		return e
+	}
 	var id string
 	e = tx.QueryRowContext(ctx, `select s.id from courier_shifts s
  join couriers c on c.id=s.courier_id and c.branch_id=s.branch_id
@@ -53,6 +56,15 @@ func (r Resources) Issue(ctx context.Context, in models.Issue) error {
 		return models.Conflict
 	}
 	for key, quantity := range in.Quantities {
+		var branch string
+		e = tx.QueryRowContext(ctx, "select s.branch_id from courier_shifts s join inventory i on i.branch_id=s.branch_id and i.equipment_id=$2 where s.id=$1", id, key).Scan(&branch)
+		if e == nil {
+			if e = moveStock(ctx, tx, branch, key, id, -quantity, "Выдача"); e != nil {
+				return e
+			}
+		} else if !errors.Is(e, sql.ErrNoRows) {
+			return e
+		}
 		if _, e = tx.ExecContext(ctx, "update shift_equipment set issued_quantity=$3 where shift_id=$1 and equipment_id=$2", id, key, quantity); e != nil {
 			return e
 		}

@@ -26,6 +26,10 @@ func slots(list []models.Choice) []time.Time {
 func booking(mux *http.ServeMux, svc dispatch.Service) {
 	for _, path := range []string{"windows", "book"} {
 		platform.Handle(mux, path, "", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
+			if !withPolicy(&r, svc) {
+				fail(503)
+				return
+			}
 			var b models.Booking
 			var target any = &b.Query
 			if path == "book" {
@@ -44,7 +48,7 @@ func booking(mux *http.ServeMux, svc dispatch.Service) {
 			} else {
 				b.Name = strings.TrimSpace(b.Name)
 				b.Contact = strings.TrimSpace(b.Contact)
-				if len(b.Key) < 16 || len(b.Key) > 128 || !namePattern.MatchString(b.Name) || utf8.RuneCountInString(b.Name) > 100 || !phonePattern.MatchString(b.Contact) || b.Window.IsZero() {
+				if !b.Details.Valid() || len(b.Key) < 16 || len(b.Key) > 128 || !namePattern.MatchString(b.Name) || utf8.RuneCountInString(b.Name) > 100 || !phonePattern.MatchString(b.Contact) || b.Window.IsZero() {
 					fail(400)
 					return
 				}

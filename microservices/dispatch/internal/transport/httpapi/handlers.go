@@ -10,6 +10,7 @@ import (
 )
 
 func Register(mux *http.ServeMux, svc dispatch.Service) {
+	operations(mux, svc)
 	resources(mux, svc)
 	platform.Handle(mux, "reports", "dispatcher", func(w http.ResponseWriter, r *http.Request, fail func(int)) {
 		var q struct{ Branch, From, To string }

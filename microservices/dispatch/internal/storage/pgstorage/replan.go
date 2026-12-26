@@ -29,7 +29,7 @@ func schedule(ctx context.Context, db reader, c models.Change) ([]models.Route, 
  from courier_shifts s join branches b on b.id=s.branch_id and b.is_active
  join couriers eng on eng.id=s.courier_id and eng.is_active and eng.branch_id=b.id
  left join courier_plans p on p.shift_id=s.id
- where s.branch_id=$1 and (s.start_at at time zone b.timezone)::date=$2::date and s.status in ('planned','active') order by s.id`, c.Branch, c.Day)
+ where s.branch_id=$1 and (s.start_at at time zone b.timezone)::date in ($2::date,nullif($3,'')::date) and s.status in ('planned','active') order by s.id`, c.Branch, c.Day, c.NewDay)
 	if e != nil {
 		return nil, e
 	}
@@ -59,6 +59,9 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 		return e
 	}
 	defer tx.Rollback()
+	if e = audit(ctx, tx); e != nil {
+		return e
+	}
 	// No network calls or solver execution inside the critical section.
 	if _, e = tx.ExecContext(ctx, "lock table courier_shifts in exclusive mode"); e != nil {
 		return e
@@ -84,7 +87,7 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 	}
 	if c.Action == "cancel" {
 		exec("delete from plan_items where order_id=$1", c.Order)
-		exec("insert into order_status_history(order_id,old_status,new_status,changed_by,changed_at) select id,status,'cancelled',$2,now() from orders where id=$1", c.Order, c.Actor)
+		exec("insert into order_status_history(order_id,old_status,new_status,changed_by,changed_at) select id,status,'cancelled',nullif($2,'')::uuid,now() from orders where id=$1", c.Order, c.Actor)
 		exec("update orders set status='cancelled',updated_at=now() where id=$1", c.Order)
 	}
 	for i := range next {
@@ -97,6 +100,13 @@ func (r Resources) Apply(ctx context.Context, c models.Change, old, next []model
 		s.Version++
 		stock := map[string]int{}
 		for pos, j := range s.Jobs {
+			if c.Action == "move" && j.ID == c.Order {
+				if !j.Start.After(time.Now()) {
+					return models.Conflict
+				}
+				exec("update orders set time_window_start=$2,time_window_end=$3,updated_at=now() where id=$1", j.ID, j.Start, j.End)
+				exec("update plan_items set planned_start_at=$2,planned_end_at=$3,assignment_id=gen_random_uuid() where order_id=$1", j.ID, j.Start, j.End)
+			}
 			if j.Manual {
 				exec("update orders set corrected=true where id=$1", j.ID)
 			}

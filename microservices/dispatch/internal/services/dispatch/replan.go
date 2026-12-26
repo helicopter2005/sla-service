@@ -171,7 +171,18 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 		}
 		for _, j := range old[i].Jobs {
 			movable := j.Status == "confirmed" && j.Start.After(now) && j.Forecast == nil
+			if c.Action == "move" && j.ID == c.Order {
+				if !movable || j.Manual || c.Until == nil || !c.Until.After(now) || c.Version != v.Version || c.From != v.ID {
+					return result, models.Conflict
+				}
+				j.End = c.Until.Add(j.End.Sub(j.Start))
+				j.Start = *c.Until
+				found = true
+			}
 			if c.Action == "cancel" && j.ID == c.Order {
+				if c.From != "" && (c.From != v.ID || c.Version != v.Version) {
+					return result, models.Conflict
+				}
 				if !movable {
 					return result, models.Conflict
 				}
@@ -187,7 +198,7 @@ func (s Service) Replan(ctx context.Context, c models.Change) (models.Revision, 
 			}
 			points.Visits = append(points.Visits, models.Visit{Point: j.Point})
 			if movable {
-				if j.Manual || c.Action == "assign" || c.Action == "release" {
+				if (c.Action == "move" && j.ID != c.Order) || j.Manual || c.Action == "assign" || c.Action == "release" {
 					j.LockedTo = v.ID
 				}
 				if (c.Action == "assign" || c.Action == "release") && j.ID == c.Order {

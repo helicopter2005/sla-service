@@ -72,18 +72,18 @@ func (m roads) load(ctx context.Context, s models.Shift, target models.Point) er
 			return unavailable
 		}
 		for j, v := range row {
-			m[edge{points[i], points[j]}] = plannedSeconds(v)
+			m[edge{points[i], points[j]}] = plannedSeconds(v, models.Rules(ctx).Factor)
 		}
 	}
 	return nil
 }
 
 // Apply the dispatch policy once at the raw matrix boundary, before rounding.
-func plannedSeconds(raw *float64) int {
+func plannedSeconds(raw *float64, travelFactor float64) int {
 	if raw == nil || *raw < 0 {
 		return -1
 	}
-	const travelFactor = 1.8
+
 	return int(math.Ceil(*raw * travelFactor))
 }
 
@@ -105,7 +105,7 @@ func valid(s models.Shift, m roads, visits []models.Visit, now time.Time) bool {
 	n := m.seconds(p, s.Depot)
 	return n >= 0 && !after(t, n).After(s.End)
 }
-func options(s models.Shift, m roads, target models.Point, now, limit time.Time, groups map[time.Time][]models.Choice) {
+func options(s models.Shift, m roads, target models.Point, now, limit time.Time, step time.Duration, groups map[time.Time][]models.Choice) {
 	duration := time.Duration(s.Minutes) * time.Minute
 	for i := 0; i <= len(s.Visits); i++ {
 		prev, next := s.Depot, s.Depot
@@ -125,8 +125,8 @@ func options(s models.Shift, m roads, target models.Point, now, limit time.Time,
 		if a < 0 || b < 0 || old < 0 {
 			continue
 		}
-		first := after(ready, a).UTC().Add(30*time.Minute - time.Nanosecond).Truncate(30 * time.Minute)
-		for t := first; t.Before(limit) && !after(t.Add(duration), b).After(deadline); t = t.Add(30 * time.Minute) {
+		first := after(ready, a).UTC().Add(step - time.Nanosecond).Truncate(step)
+		for t := first; t.Before(limit) && !after(t.Add(duration), b).After(deadline); t = t.Add(step) {
 			v := append([]models.Visit{}, s.Visits[:i]...)
 			v = append(v, models.Visit{Start: t, End: t.Add(duration), Point: target})
 			v = append(v, s.Visits[i:]...)
@@ -173,7 +173,7 @@ func solve(ctx context.Context, groups map[time.Time][]models.Choice) ([]models.
 	return result, nil
 }
 func (s Service) Search(ctx context.Context, q *models.Query) ([]models.Choice, error) {
-	if q.Days < 1 || q.Days > 5 {
+	if q.Days < 1 || q.Days > models.Rules(ctx).Horizon {
 		return nil, models.Invalid
 	}
 	target, e := resolve(ctx, q.Address)
@@ -200,7 +200,7 @@ func (s Service) Search(ctx context.Context, q *models.Query) ([]models.Choice, 
 		if e = m.load(ctx, shift, target); e != nil {
 			return nil, e
 		}
-		options(shift, m, target, time.Now(), limit, groups)
+		options(shift, m, target, time.Now(), limit, time.Minute*time.Duration(models.Rules(ctx).Step), groups)
 	}
 	return solve(ctx, groups)
 }

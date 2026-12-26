@@ -14,7 +14,7 @@
     "order_addresses",
     "order_status_history",
     "courier_plans",
-    "plan_items"
+    "plan_items","scheduling_policy","activity","inventory","movements"
   ],
   "geo_db": [
     "geocode_cache",

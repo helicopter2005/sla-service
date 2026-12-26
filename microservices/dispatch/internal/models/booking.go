@@ -22,6 +22,7 @@ type Booking struct {
 	Window  time.Time `json:"window"`
 	Name    string    `json:"name"`
 	Contact string    `json:"contact"`
+	Details Details   `json:"details,omitzero"`
 }
 type Visit struct {
 	Start, End time.Time
@@ -41,6 +42,7 @@ type Choice struct {
 	Destination               Point
 }
 type Receipt struct {
+	Code   string    `json:"code"`
 	Order  string    `json:"order"`
 	Status string    `json:"status"`
 	Window time.Time `json:"window"`
