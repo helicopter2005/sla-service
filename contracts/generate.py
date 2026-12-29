@@ -35,8 +35,13 @@ op(3,2,'suggest',dict(query='Фи'),dict(addresses=['Фикстура'],source='
 spec['paths']['/v1/suggest']['post']['description']='От двух символов. До 8 вариантов. source равен osm или fixture. В geocode передать выбранную строку без изменений.'
 op(3,2,'geocode',dict(address='Фикстура'),q['points'][1])
 op(4,1,'plan',None,dict(shifts=[dict(shift=key,version=1,status='active',start=t,end=t,branch='Тюмень',depot=[65.53,57.16],orders=[dict(order=key,status='confirmed',address='Фикстура',service='Монтаж',point=[65.53,57.16],window=t,end=t,travelSeconds=60,sequence=1)])]),'engineer')
+plan_api=spec['paths']['/v1/plan']['post']
+plan_api['requestBody']={'required':False,'content':{'application/json':{'schema':{'type':'object'},'example':{}}}}
+plan_visit=plan_api['responses']['200']['content']['application/json']['schema']['properties']['shifts']['items']['properties']['orders']['items']['properties']
+plan_visit.update(name=dict(type='string'),contact=dict(type='string'),details=dict(type='object',properties={k:dict(type='string') for k in ('Apartment','Floor','Entrance','Intercom','Note')}))
 op(4,1,'status',dict(**event,order=key,shift=key,version=1,status='en_route'),dict(accepted=True,duplicate=False),'engineer')
 op(5,3,'gps',dict(**event,**p,shift=key),dict(accepted=True,duplicate=False),'engineer')
+spec['paths']['/v1/gps']['post']['requestBody']['content']['application/json']['schema']['properties']['accuracyMeters']=dict(type='number',minimum=0,description='Точность координат, метры; необязательное поле.')
 op(6,3,'tracking-link',dict(order=key),dict(token='example'),'dispatcher')
 op(6,3,'revoke',dict(order=key),dict(revoked=True),'dispatcher')
 op(6,3,'position',dict(token='invalid'),dict(state='live',position=dict(**p,recordedAt=t),ttlMs=60000))
@@ -133,6 +138,8 @@ op(1,1,'warehouse',dict(branch=uid),dict(items=[dict(name='Роутер',id=uid,
 op(1,4,'access',None,dict(issuer='http://127.0.0.1:8105/realms/sla'))
 op(1,4,'employees',None,[dict(ID=uid,Username='engineer')],'admin')
 op(5,3,'fleet-position',dict(order=uid),dict(state='stale'),'dispatcher')
+fleet=spec['paths']['/v1/fleet-position']['post']['responses']['200']['content']['application/json']['schema']
+fleet['properties'].update(position=schema(dict(**p,recordedAt=t)),ttlMs=dict(type='number',minimum=0))
 for a in ('card','manage'):
  op(1,1,a,dict(order=uid,code=uid) if a=='manage' else dict(order=uid),dict(Status='confirmed',Window=t,Address='Тюмень'),'dispatcher' if a=='card' else '')
  body=spec['paths']['/v1/'+a]['post']['requestBody']['content']['application/json']['schema']

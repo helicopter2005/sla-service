@@ -1448,6 +1448,32 @@
                                 },
                                 "sequence": {
                                   "type": "number"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "contact": {
+                                  "type": "string"
+                                },
+                                "details": {
+                                  "type": "object",
+                                  "properties": {
+                                    "Apartment": {
+                                      "type": "string"
+                                    },
+                                    "Floor": {
+                                      "type": "string"
+                                    },
+                                    "Entrance": {
+                                      "type": "string"
+                                    },
+                                    "Intercom": {
+                                      "type": "string"
+                                    },
+                                    "Note": {
+                                      "type": "string"
+                                    }
+                                  }
                                 }
                               },
                               "required": [
@@ -1514,6 +1540,17 @@
                   ]
                 }
               }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
             }
           }
         }
@@ -1889,6 +1926,11 @@
                   },
                   "shift": {
                     "type": "string"
+                  },
+                  "accuracyMeters": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Точность координат, метры; необязательное поле."
                   }
                 },
                 "required": [
@@ -6466,6 +6508,29 @@
                   "properties": {
                     "state": {
                       "type": "string"
+                    },
+                    "position": {
+                      "type": "object",
+                      "properties": {
+                        "latitude": {
+                          "type": "number"
+                        },
+                        "longitude": {
+                          "type": "number"
+                        },
+                        "recordedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "latitude",
+                        "longitude",
+                        "recordedAt"
+                      ]
+                    },
+                    "ttlMs": {
+                      "type": "number",
+                      "minimum": 0
                     }
                   },
                   "required": [

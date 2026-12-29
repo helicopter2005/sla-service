@@ -39,7 +39,7 @@ docker compose up -d --wait
 
 ## Для МД
 
-[Android и PKCE](docs/android-keycloak.md) · [OpenAPI](contracts/openapi/v1/sla.json) содержит примеры JSON. На ПК используйте 127.0.0.1. Для Android по USB выполните adb reverse tcp:8101 tcp:8101 и повторите для 8103, 8104. Только для изолированных тестов используйте HTTP Basic, логин engineer и TEST_PASSWORD из локального .env. Не включайте пароль в сборку. [Симулятор и переходы статусов](docs/status.md).
+[Android-приложение, сборка и установка APK](android/README.md) · [Android и PKCE](docs/android-keycloak.md) · [OpenAPI](contracts/openapi/v1/sla.json) содержит примеры JSON. Для Android по USB используйте adb reverse для портов 8100 (API) и 8105 (Keycloak). [Симулятор и переходы статусов](docs/status.md).
 
 ## Изолированная проверка OSRM
 
