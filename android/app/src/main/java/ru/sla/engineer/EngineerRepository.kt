@@ -88,25 +88,55 @@ class EngineerRepository(private val context: Context) {
 
     fun setTracking(running: Boolean) { _tracking.value = running }
 
-    suspend fun enqueueVisit(shiftId: String, visitId: String): Boolean = mutex.withLock {
-        val local = _data.value
-        if (!_signedIn.value || local.blocked || local.refreshRequired || local.queue.any { it.visit != null }) return false
-        val shift = local.plan?.shifts?.firstOrNull { it.shift == shiftId } ?: return false
-        val visit = shift.orders.firstOrNull { it.order == visitId } ?: return false
-        val event = createVisitEvent(shift, visit) ?: return false
-        save(local.copy(queue = local.queue + QueuedEvent(visit = event), message = null))
-        QueueWorker.schedule(context)
-        true
+    suspend fun route(query: RouteQuery): RoutePreview? {
+        if (!_signedIn.value || !configured) return null
+        return try {
+            val response = api.route(query)
+            if (!response.isSuccessful) {
+                response.errorBody()?.close()
+                return null
+            }
+            val path = response.body()?.routes?.firstOrNull() ?: return null
+            if (!path.distance.isFinite() || !path.duration.isFinite() || path.distance < 0 || path.duration < 0 ||
+                path.geometry.type != "LineString" || path.geometry.coordinates.size < 2 ||
+                path.geometry.coordinates.any { it.routePoint() == null }) return null
+            RoutePreview(path, response.headers()["X-Mock"] == "true")
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            null
+        }
     }
 
-    suspend fun enqueueLocation(shiftId: String, location: Location) = mutex.withLock {
+    // Callers run on the main dispatcher. Saving locally must not wait for an in-flight HTTP request.
+    fun enqueueVisit(shiftId: String, visitId: String, expectedStatus: String): Boolean {
+        val local = _data.value
+        if (!_signedIn.value || local.blocked || local.refreshRequired) return false
+        val projection = local.projection()
+        if (shiftId in projection.blockedShifts) return false
+        val shift = projection.plan?.shifts?.firstOrNull { it.shift == shiftId } ?: return false
+        val visit = shift.orders.firstOrNull { it.order == visitId } ?: return false
+        val event = createVisitEvent(shift, visit) ?: return false
+        if (event.status != expectedStatus) return false
+        save(local.copy(queue = local.queue + QueuedEvent(visit = event)))
+        QueueWorker.schedule(context)
+        return true
+    }
+
+    fun enqueueLocation(shiftId: String, location: Location): Boolean {
         val local = _data.value
         val now = System.currentTimeMillis()
-        if (!_signedIn.value || local.trackingShift() != shiftId || location.time > now || now - location.time > 120_000) return
+        if (!_signedIn.value || local.trackingShift() != shiftId || location.time > now || now - location.time > 120_000) return false
         val event = LocationEvent(UUID.randomUUID().toString(), shiftId, Instant.ofEpochMilli(location.time).toString(),
             location.latitude, location.longitude, if (location.hasAccuracy()) location.accuracy else null)
         save(local.copy(queue = local.queue + QueuedEvent(location = event)))
         QueueWorker.schedule(context)
+        return true
+    }
+
+    fun acknowledgeRejected(reviewed: List<RejectedEvent>) {
+        val local = _data.value
+        if (local.refreshRequired || local.blocked) return
+        save(local.copy(rejected = local.rejected.filterNot { it in reviewed }, message = if (local.queue.isEmpty()) null else local.message))
     }
 
     suspend fun sync(manual: Boolean) = mutex.withLock {
@@ -119,7 +149,7 @@ class EngineerRepository(private val context: Context) {
         if (_data.value.blocked) return
         val due = _data.value.queue.firstOrNull()?.let { it.retryAt <= now } == true
         val refresh = manual || now - lastRefreshAttempt >= 60_000 ||
-            (_data.value.refreshRequired && now - lastRefreshAttempt >= 10_000)
+            ((_data.value.refreshRequired || _data.value.refreshPending) && now - lastRefreshAttempt >= 10_000)
         if (!due && !refresh) return
         _busy.value = true
         try {
@@ -128,7 +158,7 @@ class EngineerRepository(private val context: Context) {
                 if (head.retryAt > System.currentTimeMillis()) break
                 if (!deliver(head)) break
             }
-            if (!_data.value.blocked && (refresh || _data.value.refreshRequired)) refreshPlan()
+            if (!_data.value.blocked && (refresh || _data.value.refreshRequired || _data.value.refreshPending)) refreshPlan()
         } finally {
             _busy.value = false
         }
@@ -155,7 +185,7 @@ class EngineerRepository(private val context: Context) {
         try {
             val plan = fetchPlan()
             val local = _data.value
-            save(local.copy(plan = plan, refreshedAt = System.currentTimeMillis(), refreshRequired = false,
+            save(local.copy(plan = plan, refreshedAt = System.currentTimeMillis(), refreshRequired = false, refreshPending = false,
                 message = if (local.queue.isEmpty() && local.message == OFFLINE) null else local.message))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -170,14 +200,14 @@ class EngineerRepository(private val context: Context) {
             }
             if (response.isSuccessful && response.body()?.let { it.accepted || it.duplicate } == true) {
                 val local = _data.value
-                save(local.copy(queue = local.queue.drop(1), refreshRequired = local.refreshRequired || head.visit != null,
-                    message = null))
+                val accepted = local.acceptHead()
+                save(accepted.copy(message = if (local.message == OFFLINE && accepted.queue.isEmpty()) null else local.message))
                 return true
             }
             response.errorBody()?.close()
             when (response.code()) {
                 409 -> return reconcile(head)
-                400 -> discardHead("Сервер отклонил событие. Проверьте план и повторите действие.")
+                400 -> rejectHead("Сервер отклонил событие. Сверьте сохранённые действия с планом и диспетчером.")
                 401, 403 -> throw ApiFailure(response.code())
                 429 -> retry(head, response.headers()["Retry-After"]?.toLongOrNull())
                 else -> retry(head)
@@ -196,19 +226,18 @@ class EngineerRepository(private val context: Context) {
         val event = head.visit
         val actual = plan.shifts.firstOrNull { it.shift == head.shift }?.orders?.firstOrNull { it.order == event?.order }
         val accepted = event != null && actual != null && alreadyReached(actual.status, event.status)
-        val message = when {
-            accepted -> null
-            event != null -> "План изменился. Проверьте актуальный визит и повторите действие."
-            else -> "Координата отклонена сервером. План обновлён."
-        }
-        save(local.copy(plan = plan, refreshedAt = System.currentTimeMillis(), queue = local.queue.drop(1),
-            refreshRequired = false, message = message))
+        val reconciled = if (accepted) local.copy(queue = local.queue.drop(1)) else local.rejectHead(
+            if (event != null) "План изменился. Сверьте сохранённые действия с диспетчером." else "Координата отклонена сервером."
+        )
+        save(reconciled.copy(plan = plan, refreshedAt = System.currentTimeMillis(),
+            refreshRequired = false, refreshPending = false,
+            message = if (local.message == OFFLINE && reconciled.queue.isEmpty()) null else local.message))
         return true
     }
 
-    private fun discardHead(message: String) {
+    private fun rejectHead(message: String) {
         val local = _data.value
-        save(local.copy(queue = local.queue.drop(1), refreshRequired = true, message = message))
+        save(local.rejectHead(message).copy(refreshRequired = true, refreshPending = true))
     }
 
     private fun retry(head: QueuedEvent, retryAfter: Long? = null) {

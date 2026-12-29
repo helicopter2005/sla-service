@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,17 +40,22 @@ class TrackingService : Service(), LocationListener {
     private val repository get() = (application as EngineerApplication).repository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val manager get() = getSystemService(LocationManager::class.java)
-    private var latest: Location? = null
-    private var lastSentTime = 0L
+    private var lastRecordedTime = 0L
+    private var nextSampleAt = 0L
+    private var startedAt = 0L
+    private var trackedShift: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!hasLocationPermission(this) || !locationEnabled(this) || !repository.signedIn.value || repository.data.value.trackingShift() == null) {
+        val shift = repository.data.value.trackingShift()
+        if (!hasLocationPermission(this) || !locationEnabled(this) || !repository.signedIn.value || shift == null) {
             stopSelf()
             return START_NOT_STICKY
         }
         if (repository.tracking.value) return START_NOT_STICKY
+        trackedShift = shift
+        startedAt = System.currentTimeMillis()
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             else startForeground(1, notification())
@@ -74,27 +80,28 @@ class TrackingService : Service(), LocationListener {
         repository.setTracking(true)
         scope.launch {
             while (true) {
-                val shift = repository.data.value.trackingShift()
-                if (shift == null || !repository.signedIn.value || !hasLocationPermission(this@TrackingService) || !locationEnabled(this@TrackingService)) {
+                if (repository.data.value.trackingShift() != trackedShift || !repository.signedIn.value ||
+                    !hasLocationPermission(this@TrackingService) || !locationEnabled(this@TrackingService)) {
                     stopSelf()
                     break
                 }
-                val location = latest
-                if (location != null && location.time > lastSentTime) {
-                    repository.enqueueLocation(shift, location)
-                    lastSentTime = location.time
-                }
-                delay(60_000)
+                delay(15_000)
             }
         }
         scope.launch {
-            repository.data.collect { if (it.trackingShift() == null) stopSelf() }
+            repository.data.collect { if (it.trackingShift() != trackedShift) stopSelf() }
         }
         return START_NOT_STICKY
     }
 
     override fun onLocationChanged(location: Location) {
-        if (latest == null || location.time >= requireNotNull(latest).time) latest = location
+        val shift = trackedShift ?: return
+        val elapsed = SystemClock.elapsedRealtime()
+        if (elapsed < nextSampleAt || location.time <= lastRecordedTime || location.time < startedAt) return
+        if (repository.enqueueLocation(shift, location)) {
+            lastRecordedTime = location.time
+            nextSampleAt = elapsed + 60_000
+        }
     }
 
     override fun onProviderDisabled(provider: String) {

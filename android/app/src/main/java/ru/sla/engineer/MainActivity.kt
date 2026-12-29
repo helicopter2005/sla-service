@@ -28,6 +28,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class MainActivity : Activity() {
     private val repository get() = (application as EngineerApplication).repository
@@ -44,11 +49,18 @@ class MainActivity : Activity() {
     private var resumed = false
     private var serviceRequested = false
     private var selectedShift: String? = null
+    private var page = Page.VISITS
+    private var lastPage = Page.VISITS
+    private var selectedDay = LocalDate.now(tyumen)
+    private var calendarMonth = YearMonth.from(selectedDay)
     private var lastLoggedIn = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         selectedShift = savedInstanceState?.getString("shift")
+        page = savedInstanceState?.getString("page")?.let(Page::valueOf) ?: Page.VISITS
+        selectedDay = savedInstanceState?.getString("day")?.let(LocalDate::parse) ?: selectedDay
+        calendarMonth = savedInstanceState?.getString("month")?.let(YearMonth::parse) ?: YearMonth.from(selectedDay)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         root = column().apply { setBackgroundColor(warm) }
         root.setOnApplyWindowInsetsListener { view, insets ->
@@ -63,7 +75,17 @@ class MainActivity : Activity() {
         scope.launch { repository.data.collect { render(); ensureTracking() } }
         scope.launch { repository.signedIn.collect { render(); ensureTracking() } }
         scope.launch { repository.busy.collect { render() } }
-        scope.launch { repository.tracking.collect { render() } }
+        scope.launch {
+            var wasTracking = false
+            repository.tracking.collect { running ->
+                if (wasTracking && !running) {
+                    serviceRequested = false
+                    ensureTracking()
+                }
+                wasTracking = running
+                render()
+            }
+        }
     }
 
     override fun onResume() {
@@ -79,13 +101,17 @@ class MainActivity : Activity() {
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("shift", selectedShift)
+        outState.putString("page", page.name)
+        outState.putString("day", selectedDay.toString())
+        outState.putString("month", calendarMonth.toString())
         super.onSaveInstanceState(outState)
     }
 
     private fun render() {
         val signedIn = repository.signedIn.value
-        val preserveY = if (::scroll.isInitialized && lastLoggedIn == signedIn) scroll.scrollY else 0
+        val preserveY = if (::scroll.isInitialized && lastLoggedIn == signedIn && lastPage == page) scroll.scrollY else 0
         lastLoggedIn = signedIn
+        lastPage = page
         root.removeAllViews()
         val header = row().apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -108,7 +134,10 @@ class MainActivity : Activity() {
         body = column().apply { setPadding(dp(20), dp(24), dp(20), dp(28)) }
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        if (signedIn) showPlan() else showLogin()
+        if (signedIn) {
+            showNavigation()
+            if (page == Page.VISITS) showPlan() else showCalendar()
+        } else showLogin()
         val currentScroll = scroll
         currentScroll.post { currentScroll.scrollTo(0, preserveY) }
     }
@@ -130,8 +159,26 @@ class MainActivity : Activity() {
         body.addView(panel)
     }
 
+    private fun showNavigation() {
+        val navigation = row()
+        navigation.addView(button("Выезды", page == Page.VISITS) { page = Page.VISITS; render() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        navigation.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        navigation.addView(button("Календарь", page == Page.CALENDAR) {
+            if (page != Page.CALENDAR) {
+                repository.data.value.plan?.shifts?.firstOrNull { it.shift == selectedShift }?.let { shift ->
+                    localDay(shift.start)?.let { selectedDay = it; calendarMonth = YearMonth.from(it) }
+                }
+            }
+            page = Page.CALENDAR
+            render()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        body.addView(navigation)
+        space(body, 18)
+    }
+
     private fun showPlan() {
         val local = repository.data.value
+        val projection = local.projection()
         val top = row().apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(text("Мои выезды", 29, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(button("Обновить", false) { scope.launch { repository.sync(true) } }.apply { isEnabled = !repository.busy.value })
@@ -141,15 +188,8 @@ class MainActivity : Activity() {
             body.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }, LinearLayout.LayoutParams(-1, dp(4)))
         }
         space(body, 16)
-        if (local.message != null || local.queue.isNotEmpty()) {
-            val notice = card(Color.parseColor("#FFF8E6"))
-            if (local.queue.isNotEmpty()) notice.addView(text("Ожидают отправки: ${local.queue.size}", 16, ink, true))
-            local.message?.let { notice.addView(text(it, 14, ink)) }
-            if (local.blocked) notice.addView(button("Войти снова", false) { openLogin() })
-            body.addView(notice)
-            space(body, 12)
-        }
-        val shifts = local.plan?.shifts.orEmpty()
+        showSyncNotice(local)
+        val shifts = projection.plan?.shifts.orEmpty()
         if (shifts.isEmpty()) {
             val panel = card()
             panel.addView(text(if (local.plan == null) "Загрузка плана" else "Выездов пока нет", 23, ink, true))
@@ -158,7 +198,9 @@ class MainActivity : Activity() {
             body.addView(panel)
             return
         }
-        val shift = shifts.firstOrNull { it.shift == selectedShift } ?: shifts.firstOrNull { it.status == "active" } ?: shifts.first()
+        val shift = shifts.firstOrNull { it.shift == selectedShift } ?: shifts.firstOrNull {
+            it.status == "active" && runCatching { Instant.now() < OffsetDateTime.parse(it.end).toInstant() }.getOrDefault(false)
+        } ?: shifts.firstOrNull { it.includesDay(LocalDate.now(tyumen)) } ?: shifts.first()
         selectedShift = shift.shift
         if (shifts.size > 1) {
             body.addView(button("${localDate(shift.start)}  ▾", false) {
@@ -190,9 +232,115 @@ class MainActivity : Activity() {
         space(body, 12)
         if (shift.orders.isEmpty()) body.addView(text("Список визитов пуст.", 15, muted))
         shift.orders.sortedBy { it.sequence }.forEach { visit ->
-            showVisit(shift, visit, local)
+            showVisit(shift, visit, local, shift.shift in projection.blockedShifts)
             space(body, 12)
         }
+    }
+
+    private fun showSyncNotice(local: LocalData) {
+        if (local.message != null || local.queue.isNotEmpty() || local.rejected.isNotEmpty()) {
+            val notice = card(Color.parseColor("#FFF8E6"))
+            if (local.queue.isNotEmpty()) notice.addView(text("Ожидают отправки: ${local.queue.size}", 16, ink, true))
+            local.message?.let { notice.addView(text(it, 14, ink)) }
+            if (local.blocked) notice.addView(button("Войти снова", false) { openLogin() })
+            if (local.rejected.isNotEmpty()) {
+                notice.addView(text("Требуют сверки с диспетчером: ${local.rejected.size}", 15, ink, true))
+                notice.addView(button("Открыть отклонённые события", false) { showRejected(local) })
+            }
+            body.addView(notice)
+            space(body, 12)
+        }
+    }
+
+    private fun showRejected(local: LocalData) {
+        val items = local.rejected.map { rejected ->
+            val event = rejected.event.visit
+            if (event != null) "${statusLabel(event.status)} · ${localDate(event.recordedAt)} ${localTime(event.recordedAt)}\n${event.order}\n${rejected.reason}"
+            else "GPS · ${localTime(requireNotNull(rejected.event.location).recordedAt)}\n${rejected.reason}"
+        }
+        val builder = AlertDialog.Builder(this).setTitle("События для сверки").setItems(items.toTypedArray(), null)
+            .setNegativeButton("Закрыть", null)
+        if (!local.refreshRequired && !local.blocked) builder.setPositiveButton("Сверено") { _, _ ->
+            AlertDialog.Builder(this).setTitle("Продолжить по актуальному плану?")
+                .setMessage("Подтвердите, что отклонённые события сверены с диспетчером. После этого записи будут удалены из локального списка.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Подтвердить") { _, _ -> repository.acknowledgeRejected(local.rejected) }.show()
+        }
+        builder.show()
+    }
+
+    private fun showCalendar() {
+        val local = repository.data.value
+        val shifts = local.projection().plan?.shifts.orEmpty()
+        body.addView(text("Календарь смен", 28, ink, true))
+        space(body, 12)
+        showSyncNotice(local)
+        val panel = card()
+        val controls = row().apply { gravity = Gravity.CENTER_VERTICAL }
+        controls.addView(button("‹", false) { moveCalendarMonth(-1) }.apply {
+            contentDescription = "Предыдущий месяц"; minWidth = 0
+        }, LinearLayout.LayoutParams(dp(44), dp(46)))
+        controls.addView(text(calendarMonth.format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru", "RU"))), 19, ink, true).apply {
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(button("›", false) { moveCalendarMonth(1) }.apply {
+            contentDescription = "Следующий месяц"; minWidth = 0
+        }, LinearLayout.LayoutParams(dp(44), dp(46)))
+        panel.addView(controls)
+        space(panel, 12)
+        val weekdays = row()
+        listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс").forEach { day ->
+            weekdays.addView(text(day, 12, muted, true).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, dp(28), 1f))
+        }
+        panel.addView(weekdays)
+        val today = LocalDate.now(tyumen)
+        for (week in calendarWeeks(calendarMonth)) {
+            val weekRow = row()
+            for (day in week) {
+                val params = LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }
+                if (day == null) {
+                    weekRow.addView(View(this), params)
+                    continue
+                }
+                val count = shifts.count { it.includesDay(day) }
+                val selected = day == selectedDay
+                val cell = text(day.dayOfMonth.toString() + if (count > 0) "\n•" else "", 14,
+                    if (selected) Color.WHITE else if (count > 0) green else ink, selected || count > 0).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(if (selected) green else if (count > 0) paleGreen else Color.WHITE, 10,
+                        if (day == today && !selected) green else null)
+                    contentDescription = "${day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru", "RU")))}, смен: $count"
+                    isFocusable = true
+                    setOnClickListener { selectedDay = day; render() }
+                }
+                weekRow.addView(cell, params)
+            }
+            panel.addView(weekRow)
+        }
+        space(panel, 8)
+        panel.addView(text("•  Есть назначенная смена", 12, muted))
+        body.addView(panel)
+        space(body, 20)
+        body.addView(text(selectedDay.format(DateTimeFormatter.ofPattern("d MMMM, EEEE", Locale("ru", "RU"))), 21, ink, true))
+        space(body, 10)
+        val daily = shifts.filter { it.includesDay(selectedDay) }.sortedBy { it.start }
+        if (daily.isEmpty()) body.addView(card().apply { addView(text("На этот день смен нет", 16, muted)) })
+        for (shift in daily) {
+            val dayCard = card()
+            dayCard.addView(text("${localTime(shift.start)}–${localTime(shift.end)} · ${statusLabel(shift.status)}", 17, ink, true))
+            dayCard.addView(text(shift.branch, 14, muted))
+            dayCard.addView(text("Визиты: ${shift.orders.size} · завершено: ${shift.orders.count { it.status == "completed" }}", 14, muted))
+            space(dayCard, 10)
+            dayCard.addView(button("Открыть смену", true) { selectedShift = shift.shift; page = Page.VISITS; render() })
+            body.addView(dayCard)
+            space(body, 12)
+        }
+    }
+
+    private fun moveCalendarMonth(delta: Long) {
+        calendarMonth = calendarMonth.plusMonths(delta)
+        selectedDay = calendarMonth.atDay(minOf(selectedDay.dayOfMonth, calendarMonth.lengthOfMonth()))
+        render()
     }
 
     private fun showTracking(local: LocalData) {
@@ -201,7 +349,7 @@ class MainActivity : Activity() {
         tracking.addView(text(if (repository.tracking.value) "Геолокация включена" else "Геолокация поездки", 16, green, true))
         val enabled = locationEnabled(this)
         tracking.addView(text(when {
-            repository.tracking.value -> "Координаты передаются раз в минуту."
+            repository.tracking.value -> "Координаты записываются раз в минуту и отправляются при доступной связи."
             !enabled -> "Геолокация выключена на устройстве."
             else -> "Разрешите доступ к местоположению для передачи координат диспетчеру."
         }, 14, ink))
@@ -216,7 +364,7 @@ class MainActivity : Activity() {
         space(body, 20)
     }
 
-    private fun showVisit(shift: Shift, visit: Visit, local: LocalData) {
+    private fun showVisit(shift: Shift, visit: Visit, local: LocalData, shiftBlocked: Boolean) {
         val current = shift.currentVisit?.order == visit.order
         val panel = card(border = if (current) green else line)
         val top = row().apply { gravity = Gravity.CENTER_VERTICAL }
@@ -225,6 +373,11 @@ class MainActivity : Activity() {
             background = rounded(paleGreen, 12); setPadding(dp(10), dp(7), dp(10), dp(7))
         })
         panel.addView(top)
+        val pending = local.queue.count { it.visit?.order == visit.order }
+        if (pending > 0) {
+            space(panel, 5)
+            panel.addView(text("Отметки визита в очереди: $pending", 12, muted, true))
+        }
         space(panel, 12)
         panel.addView(text(visit.service, 20, ink, true))
         space(panel, 5)
@@ -233,33 +386,69 @@ class MainActivity : Activity() {
         visit.details?.description()?.takeIf { it.isNotBlank() }?.let { space(panel, 6); panel.addView(text(it, 14, muted)) }
         if (visit.travelSeconds > 0) { space(panel, 8); panel.addView(text("Время в пути ≈ ${(visit.travelSeconds + 59) / 60} мин", 13, muted)) }
         val next = nextStatus[visit.status]
-        if (current && shift.status == "active" && next != null) {
+        if (next != null) {
             space(panel, 14)
             val actions = row()
-            if (visit.point.size == 2) actions.addView(button("Маршрут", false) {
-                val latitude = visit.point[1]; val longitude = visit.point[0]
-                launchExternal(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude")))
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            visit.contact?.takeIf { it.isNotBlank() }?.let { phone ->
+            if (shift.routeTo(visit) != null) actions.addView(button("Маршрут", false) { showRoute(shift, visit) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            visit.contact?.takeIf { it.isNotBlank() && current && shift.status == "active" }?.let { phone ->
+                if (actions.childCount > 0) actions.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
                 actions.addView(button("Позвонить", false) { launchExternal(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) }, LinearLayout.LayoutParams(0, dp(48), 1f))
             }
-            panel.addView(actions)
+            if (actions.childCount > 0) panel.addView(actions)
+        }
+        if (current && shift.status == "active" && next != null) {
             space(panel, 8)
-            val pending = local.queue.any { it.visit?.order == visit.order }
-            panel.addView(button(if (pending) "Ожидает отправки…" else actionLabel(next), true) {
+            panel.addView(button(actionLabel(next), true) {
                 if (next == "completed") AlertDialog.Builder(this).setTitle("Завершить работу?")
-                    .setMessage("Статус будет отправлен диспетчеру.")
-                    .setNegativeButton("Отмена", null).setPositiveButton("Завершить") { _, _ -> sendStatus(shift, visit) }.show()
-                else sendStatus(shift, visit)
+                    .setMessage("Статус будет сохранён и отправлен диспетчеру при доступной связи.")
+                    .setNegativeButton("Отмена", null).setPositiveButton("Завершить") { _, _ -> sendStatus(shift, visit, next) }.show()
+                else sendStatus(shift, visit, next)
             }.apply {
-                isEnabled = !local.blocked && !local.refreshRequired && local.queue.none { it.visit != null } && shift.version > 0
+                isEnabled = !local.blocked && !local.refreshRequired && !shiftBlocked && shift.version > 0
             })
         }
         body.addView(panel)
     }
 
-    private fun sendStatus(shift: Shift, visit: Visit) = scope.launch {
-        if (repository.enqueueVisit(shift.shift, visit.order)) repository.sync(false)
+    private fun showRoute(shift: Shift, visit: Visit) {
+        val query = shift.routeTo(visit) ?: return
+        val origin = shift.orders.filter { it.sequence < visit.sequence }.maxByOrNull { it.sequence }?.address ?: shift.branch
+        val panel = column().apply { setPadding(dp(22), dp(8), dp(22), dp(14)) }
+        panel.addView(text("А · $origin", 15, ink, true))
+        space(panel, 6)
+        panel.addView(text("Б · ${visit.address}", 15, ink, true))
+        space(panel, 12)
+        val preview = column()
+        preview.addView(text("Расчёт маршрута…", 15, muted))
+        panel.addView(preview)
+        val destination = query.points.last()
+        val dialog = AlertDialog.Builder(this).setTitle("Маршрут визита").setView(panel)
+            .setNegativeButton("Закрыть", null)
+            .setPositiveButton("Навигатор") { _, _ ->
+                val location = "${destination.latitude},${destination.longitude}"
+                launchExternal(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$location?q=$location")))
+            }.create()
+        dialog.show()
+        val request = scope.launch {
+            val result = repository.route(query)
+            if (!dialog.isShowing) return@launch
+            preview.removeAllViews()
+            if (result != null) {
+                preview.addView(RouteDiagram(this@MainActivity, result.path), LinearLayout.LayoutParams(-1, dp(220)))
+                space(preview, 10)
+                val distance = String.format(Locale("ru", "RU"), "%.1f км", result.path.distance / 1000)
+                preview.addView(text("$distance · ${kotlin.math.ceil(result.path.duration / 60).toInt()} мин в пути", 16, green, true))
+                preview.addView(text(if (result.mock) "Учебная схема маршрута" else "Схема OSRM · © OpenStreetMap contributors", 12, muted))
+            } else {
+                preview.addView(text("Схема недоступна. Откройте адрес в навигаторе или повторите при восстановлении связи.", 14, muted))
+                if (visit.travelSeconds > 0) preview.addView(text("По плану: ${(visit.travelSeconds + 59) / 60} мин", 14, ink))
+            }
+        }
+        dialog.setOnDismissListener { request.cancel() }
+    }
+
+    private fun sendStatus(shift: Shift, visit: Visit, expectedStatus: String) = scope.launch {
+        if (repository.enqueueVisit(shift.shift, visit.order, expectedStatus)) repository.sync(false)
         else toast("Обновите план и повторите действие")
     }
 
@@ -303,11 +492,12 @@ class MainActivity : Activity() {
     }
 
     private fun confirmLogout() {
-        val pending = repository.data.value.queue.size
+        val local = repository.data.value
+        val pending = local.queue.size + local.rejected.size
         AlertDialog.Builder(this).setTitle("Выйти из аккаунта?")
             .setMessage(if (pending > 0) "Не отправлено событий: $pending. При выходе локальная очередь будет удалена." else "Потребуется повторный вход через Keycloak.")
             .setNegativeButton("Отмена", null).setPositiveButton(if (pending > 0) "Удалить очередь и выйти" else "Выйти") { _, _ ->
-                scope.launch { repository.logout(); selectedShift = null; ensureTracking() }
+                scope.launch { repository.logout(); selectedShift = null; page = Page.VISITS; ensureTracking() }
             }.show()
     }
 
@@ -337,5 +527,6 @@ class MainActivity : Activity() {
         background = rounded(if (primary) green else paleGreen, 12)
         setOnClickListener { action() }
     }
+    private enum class Page { VISITS, CALENDAR }
     companion object { private const val LOGIN = 10; private const val LOCATION = 11; private const val NOTIFICATIONS = 12 }
 }
