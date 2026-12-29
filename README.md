@@ -59,6 +59,8 @@ docker compose --profile roads stop
 
 ## Документация
 
+- [Сквозной тест с Android по Wi-Fi](docs/android-wifi.md)
+
 - [Актуальный PDF с 11 артефактами планирования](output/pdf/SLA_Service_11_Artifacts_v1.0.pdf)
 - [11 артефактов и стандарты](docs/evidence.md) · [ИСР, US, EP и проверки](docs/traceability.md)
 - [Дорожная карта](ROADMAP.md) · [риски](docs/risks.md) · [шаблоны](docs/templates.md)
