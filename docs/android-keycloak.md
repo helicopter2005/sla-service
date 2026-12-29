@@ -1,6 +1,6 @@
 # Подключение Android
 
-Мобильный клиент разрабатывается отдельно. Серверный контракт K4/K5 доступен в [OpenAPI](../contracts/openapi/v1/sla.json). Исполняемый пример входа и чтения плана находится в [tests/android_auth.py](../tests/android_auth.py). Для симуляции событий см. [сценарии статусов](status.md) и [GPS](tracking.md).
+Мобильный клиент находится в [android/](../android/), инструкции по сборке APK и установке — в [README Android](../android/README.md). Серверный контракт K4/K5 доступен в [OpenAPI](../contracts/openapi/v1/sla.json). Исполняемый пример входа и чтения плана находится в [tests/android_auth.py](../tests/android_auth.py). Для симуляции событий см. [сценарии статусов](status.md) и [GPS](tracking.md).
 
 ## Настройка отладки
 
