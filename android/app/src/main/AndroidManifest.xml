@@ -21,6 +21,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".RouteMapActivity" android:exported="false" />
         <service android:name=".TrackingService" android:exported="false" android:foregroundServiceType="location" />
     </application>
 </manifest>

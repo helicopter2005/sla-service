@@ -5,6 +5,9 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.GET
+import retrofit2.http.Streaming
+import okhttp3.ResponseBody
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -77,6 +80,7 @@ interface EngineerApi {
     @POST("status") suspend fun status(@Header("Authorization") token: String, @Body event: VisitEvent): Response<Ack>
     @POST("gps") suspend fun gps(@Header("Authorization") token: String, @Body event: LocationEvent): Response<Ack>
     @POST("route") suspend fun route(@Body query: RouteQuery): Response<RouteResponse>
+    @Streaming @GET("../roads.json") suspend fun roads(): Response<ResponseBody>
 }
 
 // Each queue entry contains the original immutable payload and a persisted retry schedule.

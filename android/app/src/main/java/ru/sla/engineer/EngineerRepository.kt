@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.location.Location
 import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
@@ -87,6 +90,27 @@ class EngineerRepository(private val context: Context) {
     }
 
     fun setTracking(running: Boolean) { _tracking.value = running }
+
+    suspend fun roads(): JsonObject? = withContext(Dispatchers.IO) {
+        if (!configured) return@withContext null
+        try {
+            val response = api.roads()
+            if (!response.isSuccessful) {
+                response.errorBody()?.close()
+                return@withContext null
+            }
+            response.body()?.use { body ->
+                val source = body.source()
+                source.request(32L * 1024 * 1024 + 1)
+                if (source.buffer.size > 32L * 1024 * 1024) return@use null
+                val json = JsonParser.parseString(source.readUtf8()).asJsonObject
+                if (json.get("type")?.asString == "FeatureCollection" && json.get("features")?.isJsonArray == true) json else null
+            }
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            null
+        }
+    }
 
     suspend fun route(query: RouteQuery): RoutePreview? {
         if (!_signedIn.value || !configured) return null

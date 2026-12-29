@@ -14,8 +14,8 @@ android {
         applicationId = "ru.sla.engineer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         manifestPlaceholders["appAuthRedirectScheme"] = "ru.sla.engineer"
     }
 
@@ -44,5 +44,6 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation("org.maplibre.gl:android-sdk:11.8.0")
     testImplementation("junit:junit:4.13.2")
 }

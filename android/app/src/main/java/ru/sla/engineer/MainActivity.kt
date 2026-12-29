@@ -411,40 +411,7 @@ class MainActivity : Activity() {
     }
 
     private fun showRoute(shift: Shift, visit: Visit) {
-        val query = shift.routeTo(visit) ?: return
-        val origin = shift.orders.filter { it.sequence < visit.sequence }.maxByOrNull { it.sequence }?.address ?: shift.branch
-        val panel = column().apply { setPadding(dp(22), dp(8), dp(22), dp(14)) }
-        panel.addView(text("А · $origin", 15, ink, true))
-        space(panel, 6)
-        panel.addView(text("Б · ${visit.address}", 15, ink, true))
-        space(panel, 12)
-        val preview = column()
-        preview.addView(text("Расчёт маршрута…", 15, muted))
-        panel.addView(preview)
-        val destination = query.points.last()
-        val dialog = AlertDialog.Builder(this).setTitle("Маршрут визита").setView(panel)
-            .setNegativeButton("Закрыть", null)
-            .setPositiveButton("Навигатор") { _, _ ->
-                val location = "${destination.latitude},${destination.longitude}"
-                launchExternal(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$location?q=$location")))
-            }.create()
-        dialog.show()
-        val request = scope.launch {
-            val result = repository.route(query)
-            if (!dialog.isShowing) return@launch
-            preview.removeAllViews()
-            if (result != null) {
-                preview.addView(RouteDiagram(this@MainActivity, result.path), LinearLayout.LayoutParams(-1, dp(220)))
-                space(preview, 10)
-                val distance = String.format(Locale("ru", "RU"), "%.1f км", result.path.distance / 1000)
-                preview.addView(text("$distance · ${kotlin.math.ceil(result.path.duration / 60).toInt()} мин в пути", 16, green, true))
-                preview.addView(text(if (result.mock) "Учебная схема маршрута" else "Схема OSRM · © OpenStreetMap contributors", 12, muted))
-            } else {
-                preview.addView(text("Схема недоступна. Откройте адрес в навигаторе или повторите при восстановлении связи.", 14, muted))
-                if (visit.travelSeconds > 0) preview.addView(text("По плану: ${(visit.travelSeconds + 59) / 60} мин", 14, ink))
-            }
-        }
-        dialog.setOnDismissListener { request.cancel() }
+        startActivity(RouteMapActivity.intent(this, shift, visit.order))
     }
 
     private fun sendStatus(shift: Shift, visit: Visit, expectedStatus: String) = scope.launch {
