@@ -1,5 +1,7 @@
 import { useEffect, useState, useRef } from "react";
-import { Map, Marker } from "maplibre-gl";
+import { Map, Marker, NavigationControl } from "maplibre-gl";
+import { cityStyle } from "./Map";
+import { zoneBounds } from "./zoneGeometry";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { clock, post, Problem } from "./api";
 import { Navigation, RefreshCw } from "lucide-react";
@@ -21,10 +23,14 @@ const token = location.hash.slice(1);
 export default function Tracking() {
   const [state, set] = useState<keyof typeof messages>("loading"),
     [fix, point] = useState<Fix>(),
+    [base, setBase] = useState<"osm" | "city" | "failed">("osm"),
     [tick, refresh] = useState(0);
   const box = useRef<HTMLDivElement>(null),
     map = useRef<Map | null>(null),
     pin = useRef<Marker | null>(null);
+  const inCity = !!fix && fix.longitude >= zoneBounds[0][0] &&
+    fix.longitude <= zoneBounds[1][0] && fix.latitude >= zoneBounds[0][1] &&
+    fix.latitude <= zoneBounds[1][1];
   useEffect(() => {
     let disposed = false,
       next: number,
@@ -82,33 +88,47 @@ export default function Tracking() {
     };
   }, [tick]);
   useEffect(() => {
-    if (!fix) {
+    if (!fix || base === "failed" || (base === "city" && !inCity)) {
       pin.current?.remove();
       pin.current = null;
       map.current?.remove();
       map.current = null;
+      if (!fix) setBase("osm");
+      else if (base === "city") setBase("failed");
       return;
     }
     const center: [number, number] = [fix.longitude, fix.latitude];
     try {
-      if (!map.current)
-        map.current = new Map({
+      if (!map.current) {
+        const view = new Map({
           container: box.current!,
           center,
           zoom: 15,
           attributionControl: false,
-          style: {
+          style: base === "city" ? cityStyle : {
             version: 8,
-            sources: {},
-            layers: [
-              {
-                id: "floor",
-                type: "background",
-                paint: { "background-color": "#e5f1ed" },
+            sources: {
+              osm: {
+                type: "raster",
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                maxzoom: 19,
               },
-            ],
+            },
+            layers: [{ id: "streets", type: "raster", source: "osm" }],
           },
         });
+        map.current = view;
+        view.addControl(new NavigationControl({ showCompass: false }), "top-right");
+        view.on("error", () => {
+          if (map.current !== view) return;
+          map.current = null;
+          pin.current?.remove();
+          pin.current = null;
+          view.remove();
+          setBase(base === "osm" ? "city" : "failed");
+        });
+      }
       map.current.jumpTo({ center });
       if (!pin.current)
         pin.current = new Marker({ color: "#006954" })
@@ -118,22 +138,35 @@ export default function Tracking() {
     } catch {
       map.current?.remove();
       map.current = null;
+      setBase("failed");
     }
-  }, [fix]);
+  }, [fix, base, inCity]);
+  useEffect(() => () => {
+    map.current?.remove();
+    map.current = null;
+    pin.current = null;
+  }, []);
   return (
     <main>
       <section className="card success">
         <Navigation />
         <div className="eyebrow">SLA Service · Ваш визит</div>
         <h1 aria-live="polite">{messages[state]}</h1>
-        <div ref={box} hidden={!fix} className="live-map" />
+        <div ref={box} hidden={!fix || base === "failed"} className="live-map" />
         {fix && (
           <>
+            {base === "failed" ? (
+              <p>Карта недоступна. Последние координаты инженера указаны ниже.</p>
+            ) : (
+              <small>
+                {base === "city" && "Локальная схема дорог · "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+              </small>
+            )}
             <strong>
               {fix.latitude.toFixed(5)}, {fix.longitude.toFixed(5)}
             </strong>
-            <small>Позиция в {clock(fix.recordedAt)} · Тюмень</small>
-            <p>Тестовая схема без картографической подложки</p>
+            <small>Позиция в {clock(fix.recordedAt)} (UTC+5)</small>
           </>
         )}
         {state !== "closed" && (
